@@ -738,7 +738,9 @@
       "pairingCode": "Pairing code",
       "codeExpired": "This code has expired.",
       "codeHint": "Enter the code on the other device. Expires in {{time}}.",
-      "newCode": "New code"
+      "newCode": "New code",
+      "qrLabel": "QR code for pairing",
+      "codeHintQr": "Scan with ShioriX on your phone, or enter the code on another device. Expires in {{time}}."
     },
     "storage": {
       "resetAllCache": "Clear all caches",

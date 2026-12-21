@@ -2005,7 +2005,9 @@
 			"firewallAllowing": "等待授权…",
 			"firewallManual": "防火墙阻止了其他设备连接到本设备。要允许连接，请在防火墙设置中开放 TCP 端口 {{port}}。",
 			"firewallErrorToast": "无法更改防火墙设置",
-			"upToDate": "已是最新。"
+			"upToDate": "已是最新。",
+			"qrLabel": "配对二维码",
+			"codeHintQr": "用手机上的 ShioriX 扫描，或在其他设备上输入。{{time}} 内有效。"
 		},
 		"theme": {
 			"closeEditorTitle": "关闭编辑器",

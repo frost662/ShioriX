@@ -22,6 +22,16 @@ From the Tsunagu 0.9.0 release, put these files in place:
 
 Then run `pnpm install` and `pnpm tauri build`.
 
+## Android
+
+The phone app is in `android-app/`. Run **Build Android APK** in **Actions**, then download `ShioriX-android-apk`.
+
+To get builds that can update each other, add two repository secrets under **Settings > Secrets and variables > Actions**:
+`KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` (key alias `shiorix`). Keep the keystore safe and never commit it.
+
+To sync: on the PC open **Settings > Sync** and show the pairing code, then on the phone open **Settings > Sync** and scan it.
+Both devices must be on the same network.
+
 ## License
 
 Apache 2.0, see `LICENSE` and `NOTICE`.

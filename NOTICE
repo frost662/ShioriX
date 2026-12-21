@@ -2,3 +2,6 @@ ShioriX
 
 This software is a modified version of Moku (https://github.com/moku-project/Moku),
 licensed under the Apache License 2.0, see LICENSE.
+
+The Android app in android-app/ is a modified version of Moku-Android
+(https://github.com/moku-project/Moku-Android), licensed under the Apache License 2.0.
