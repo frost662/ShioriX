@@ -1,0 +1,298 @@
+<script lang="ts">
+  import { titleSimilarity } from "#lib/core/titles.ts";
+  import { onMount }                          from "svelte";
+  import { libraryState, loadLibrary }        from "#lib/state/library.svelte.ts";
+  import { LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
+  import { linksOf, linkTitles, unlinkTitles }  from "#lib/state/links.ts";
+  import { errorToast }                         from "#lib/state/notifications.svelte.ts";
+  import { GraphQLError }                       from "#lib/graphql/client.ts";
+  import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
+  import type { Manga }                         from "#lib/types/index.ts";
+  import Modal                                  from "#lib/components/shared/ui/Modal.svelte";
+  import type { DuplicateTitle }                from "#lib/server-adapters/types.ts";
+  import { t }                                  from "#lib/i18n/index.svelte.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+
+  interface Props {
+    manga:    Manga;
+    onClose:  () => void;
+    merge?: {
+      suggest: () => Promise<DuplicateTitle[]>;
+      dismiss: (otherMediaId: string) => Promise<void>;
+      merge:   (otherMediaId: string, force: boolean) => Promise<void>;
+    };
+  }
+
+  let { manga, onClose, merge: titleMerge }: Props = $props();
+
+  const mergeMode = $derived(!!titleMerge);
+  let pendingMerge = $state<string | null>(null);
+  let merging      = $state<string | null>(null);
+  // The server said this one is matched to a different work; the next click merges anyway.
+  let forceMerge   = $state<string | null>(null);
+  let serverSuggestions = $state<DuplicateTitle[]>([]);
+
+  onMount(() => {
+    if (!libraryState.items.length) void loadLibrary();
+    titleMerge?.suggest().then(s => { serverSuggestions = s; }).catch(() => {});
+  });
+
+  async function merge(other: Manga) {
+    if (!titleMerge) return;
+    const force = forceMerge === other.id;
+    if (!force && pendingMerge !== other.id) { pendingMerge = other.id; forceMerge = null; return; }
+    merging = other.id;
+    try {
+      await titleMerge.merge(other.id, force);
+      // The two are one title now; a link between them on this device says nothing more.
+      unlinkTitles(manga.id, other.id);
+      onClose();
+    } catch (e) {
+      if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") forceMerge = other.id;
+      else errorToast(t("series.sources.failed"), e);
+    } finally {
+      merging = null;
+      pendingMerge = null;
+    }
+  }
+
+  async function dismiss(other: Manga) {
+    if (!titleMerge) return;
+    try {
+      await titleMerge.dismiss(other.id);
+      serverSuggestions = serverSuggestions.filter(s => s.mediaId !== other.id);
+    } catch (e) {
+      errorToast(t("series.sources.failed"), e);
+    }
+  }
+
+  let query = $state("");
+
+
+  const linkedIds = $derived(linksOf(manga.id));
+
+  const others = $derived(libraryState.items.filter(m => m.id !== manga.id));
+
+  // When merging, the server's suggestions: matched to the same metadata entry, or a name alike enough.
+  const mergeSuggestions = $derived.by(() => {
+    const byMediaId = new Map(others.map(m => [m.id, m]));
+    return serverSuggestions.flatMap(s => {
+      const m = byMediaId.get(s.mediaId);
+      return m ? [{ manga: m, score: s.score, certain: s.certain }] : [];
+    });
+  });
+
+  const suggestions = $derived.by(() => {
+    if (mergeMode) return mergeSuggestions;
+    if (linkedIds.length === others.length) return [];
+    return others
+      .filter(m => !linkedIds.includes(m.id))
+      .map(m => ({ manga: m, score: titleSimilarity(manga.title, m.title), certain: false }))
+      .filter(r => r.score >= 0.65)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8);
+  });
+
+  const searchResults = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return others
+      .filter(m => m.title.toLowerCase().includes(q))
+      .slice(0, 30);
+  });
+
+  const linked = $derived(others.filter(m => linkedIds.includes(m.id)));
+
+  function toggle(other: Manga) {
+    if (mergeMode) { void merge(other); return; }
+    if (linkedIds.includes(other.id)) unlinkTitles(manga.id, other.id);
+    else linkTitles(manga.id, [other.id]);
+  }
+</script>
+
+{#snippet rowIcon(m: Manga, isLinked: boolean)}
+  <span class="row-icon">
+    {#if mergeMode && merging === m.id}…
+    {:else if mergeMode && forceMerge === m.id}<span class="confirm-merge">{t("shared.seriesLink.confirmForce")}</span>
+    {:else if mergeMode && pendingMerge === m.id}<span class="confirm-merge">{t("shared.seriesLink.confirmMerge")}</span>
+    {:else if isLinked && !mergeMode}<LinkBreak size={14} />
+    {:else}<LinkSimple size={14} />{/if}
+  </span>
+{/snippet}
+
+<Modal {onClose}>
+  <div class="modal dialog-card" role="dialog" aria-modal="true" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
+    <div class="header">
+      <span class="title">{mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}</span>
+      <CloseButton onclick={onClose} />
+    </div>
+
+    <p class="hint">{mergeMode ? t("shared.seriesLink.mergeHint") : t("shared.seriesLink.hint")}</p>
+
+    <div class="search-wrap">
+      <input class="search" placeholder={t("shared.seriesLink.searchPlaceholder")} bind:value={query} />
+    </div>
+
+    <div class="list">
+      {#if query.trim()}
+        {#if searchResults.length === 0}
+          <p class="empty">{t("shared.seriesLink.noResults")}</p>
+        {:else}
+          {#each searchResults as m (`${m.extensionId}-${m.sourceEntryId}`)}
+            {@const isLinked = linkedIds.includes(m.id)}
+            <button class="row" class:row-linked={isLinked} onclick={() => toggle(m)}>
+              <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" width={40} contentType={m.contentType} />
+              <div class="info">
+                <span class="manga-title">{m.title}</span>
+                {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
+              </div>
+              {@render rowIcon(m, isLinked)}
+            </button>
+          {/each}
+        {/if}
+
+      {:else}
+        {#if linked.length > 0}
+          <p class="section-label">{t("shared.seriesLink.linked")}</p>
+          {#each linked as m (m.id)}
+            <button class="row row-linked" onclick={() => toggle(m)}>
+              <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" width={40} contentType={m.contentType} />
+              <div class="info">
+                <span class="manga-title">{m.title}</span>
+                {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
+              </div>
+              {@render rowIcon(m, true)}
+            </button>
+          {/each}
+        {/if}
+
+        {#if suggestions.length > 0}
+          <p class="section-label">
+            <Sparkle size={10} weight="fill" style="color:var(--accent)" />
+            {t("shared.seriesLink.suggested")}
+          </p>
+          {#each suggestions as { manga: m, score, certain } (m.id)}
+            <div class="row-wrap">
+              <button class="row" onclick={() => toggle(m)}>
+                <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" width={40} contentType={m.contentType} />
+                <div class="info">
+                  <span class="manga-title">{m.title}</span>
+                  {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
+                </div>
+                {#if certain}
+                  <span class="same-work" title={t("shared.seriesLink.sameWorkHint")}>{t("shared.seriesLink.sameWork")}</span>
+                {:else}
+                  <span class="sim-bar">
+                    <span class="sim-fill" style="width:{Math.round(score * 100)}%"></span>
+                  </span>
+                {/if}
+                {@render rowIcon(m, false)}
+              </button>
+              {#if mergeMode}
+                <button class="not-same" onclick={() => dismiss(m)} title={t("shared.seriesLink.notSameHint")}>{t("shared.seriesLink.notSame")}</button>
+              {/if}
+            </div>
+          {/each}
+        {/if}
+
+        {#if linked.length === 0 && suggestions.length === 0}
+          <p class="empty">{t("shared.seriesLink.noSuggestions")}</p>
+        {/if}
+      {/if}
+    </div>
+  </div>
+</Modal>
+
+<style>
+  .confirm-merge { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); white-space: nowrap; }
+  .row-wrap { display: flex; align-items: center; gap: var(--sp-1); }
+  .row-wrap > .row { flex: 1; min-width: 0; }
+  .same-work {
+    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); white-space: nowrap;
+    padding: 1px 6px; border-radius: var(--radius-full);
+    background: var(--accent-muted); border: 1px solid var(--accent-dim); color: var(--accent-fg);
+  }
+  .not-same {
+    flex-shrink: 0; margin-right: var(--sp-3);
+    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); white-space: nowrap;
+    padding: 3px 8px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-dim); background: none; color: var(--text-faint); cursor: pointer;
+  }
+  .not-same:hover { color: var(--text-primary); border-color: var(--border-strong); }
+  .modal {
+    width: min(460px, calc(100vw - 48px));
+    max-height: 70vh;
+    display: flex; flex-direction: column;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--sp-4) var(--sp-5);
+    border-bottom: 1px solid var(--border-dim);
+    flex-shrink: 0;
+  }
+  .title {
+    font-size: var(--text-sm); font-weight: var(--weight-medium);
+    color: var(--text-secondary);
+  }
+  .hint {
+    font-family: var(--font-ui); font-size: var(--text-xs);
+    color: var(--text-faint); letter-spacing: var(--tracking-wide);
+    line-height: var(--leading-snug);
+    padding: var(--sp-3) var(--sp-5) 0;
+    flex-shrink: 0;
+  }
+  .search-wrap {
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--border-dim);
+    flex-shrink: 0;
+  }
+  .search {
+    width: 100%; background: var(--bg-raised);
+    border: 1px solid var(--border-dim); border-radius: var(--radius-md);
+    padding: 6px 10px; color: var(--text-primary);
+    font-size: var(--text-sm); outline: none;
+    transition: border-color var(--t-base);
+  }
+  .search:focus { border-color: var(--border-strong); }
+  .list {
+    flex: 1; overflow-y: auto;
+    padding: var(--sp-2);
+    scrollbar-width: none;
+  }
+  .list::-webkit-scrollbar { display: none; }
+  .section-label {
+    display: flex; align-items: center; gap: var(--sp-1);
+    font-family: var(--font-ui); font-size: 9px;
+    color: var(--text-faint); letter-spacing: var(--tracking-wider);
+    text-transform: uppercase;
+    padding: var(--sp-3) var(--sp-3) var(--sp-1);
+  }
+  .empty {
+    font-family: var(--font-ui); font-size: var(--text-xs);
+    color: var(--text-faint); padding: var(--sp-4) var(--sp-3);
+    text-align: center; letter-spacing: var(--tracking-wide);
+  }
+  .row {
+    display: flex; align-items: center; gap: var(--sp-3);
+    width: 100%; padding: 8px var(--sp-3);
+    border-radius: var(--radius-md); border: none;
+    background: none; text-align: left; cursor: pointer;
+    transition: background var(--t-fast);
+  }
+  .row:hover { background: var(--bg-raised); }
+  .row-linked { background: var(--accent-muted) !important; }
+  :where(.row) :global(.thumb) { width: 34px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-dim); }
+  .info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
+  .manga-title { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .source { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+  .sim-bar {
+    width: 36px; height: 3px;
+    background: var(--bg-overlay); border-radius: var(--radius-full);
+    overflow: hidden; flex-shrink: 0;
+  }
+  .sim-fill { display: block; height: 100%; background: var(--accent); border-radius: var(--radius-full); }
+  .row-icon { display: flex; align-items: center; color: var(--text-faint); flex-shrink: 0; opacity: 0.6; transition: opacity var(--t-base); }
+  .row:hover .row-icon { opacity: 1; }
+  .row-linked .row-icon { color: var(--accent-fg); opacity: 1; }
+
+</style>

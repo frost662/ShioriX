@@ -1,0 +1,161 @@
+import { gql, withFallback } from './gql'
+
+export interface SyncPeer {
+	node: string
+	name: string
+	address: string | null
+	lastSeenAt: string | null
+	online: boolean
+}
+
+export interface SyncMissingExtension {
+	packageName: string
+	name: string
+	lang: string
+	contentType: string
+	repository: string
+	available: boolean
+	titles: number
+	examples: string[]
+}
+
+export interface SyncStatus {
+	node: string
+	name: string | null
+	peers: SyncPeer[]
+	pendingTitles: number
+	addresses: string[]
+	missingExtensions: SyncMissingExtension[]
+	syncPort?: number | null
+	listenProblem?: string | null
+	firewall?: SyncFirewall | null
+}
+
+export interface SyncFirewall {
+	blocked: boolean
+	canAllow: boolean
+	nixos: boolean
+}
+
+export interface SyncNearbyDevice {
+	node: string
+	name: string
+	address: string
+	addresses?: string[]
+	paired: boolean
+}
+
+export interface SyncPairPreview {
+	node: string
+	name: string
+	titles: number
+	newTitles: number
+	sentTitles: number
+	folders: number
+	readChapters: number
+	mergingFolders: string[]
+	address?: string | null
+}
+
+const STATUS_NEW = `syncPort listenProblem firewall { blocked canAllow nixos }`
+const STATUS = `node name pendingTitles addresses
+	peers { node name address lastSeenAt online }
+	missingExtensions { packageName name lang contentType repository available titles examples }`
+
+export const sync = {
+	async syncStatus(): Promise<SyncStatus> {
+		const run = (fields: string) =>
+			gql<{ syncStatus: SyncStatus }>(`query SyncStatus { syncStatus { ${fields} } }`).then(d => d.syncStatus)
+		return withFallback('sync0.8.2', () => run(`${STATUS} ${STATUS_NEW}`), () => run(STATUS))
+	},
+
+	async syncNearby(): Promise<SyncNearbyDevice[]> {
+		const run = (fields: string) =>
+			gql<{ syncNearby: SyncNearbyDevice[] }>(`query SyncNearby { syncNearby { ${fields} } }`).then(d => d.syncNearby)
+		return withFallback('sync0.8.2', () => run('node name address addresses paired'), () => run('node name address paired'))
+	},
+
+	async setSyncDeviceName(name: string): Promise<SyncStatus> {
+		const data = await gql<{ setSyncDeviceName: SyncStatus }>(
+			`mutation SetSyncDeviceName($name: String!) { setSyncDeviceName(name: $name) { ${STATUS} } }`,
+			{ name },
+		)
+		return data.setSyncDeviceName
+	},
+
+	async createSyncPairingCode(): Promise<{ code: string; expiresAt: string }> {
+		const data = await gql<{ createSyncPairingCode: { code: string; expiresAt: string } }>(
+			`mutation CreateSyncPairingCode { createSyncPairingCode { code expiresAt } }`,
+		)
+		return data.createSyncPairingCode
+	},
+
+	async previewSyncPeer(address: string, code: string, addresses: string[] = []): Promise<SyncPairPreview> {
+		const fields = 'node name titles newTitles sentTitles folders readChapters mergingFolders'
+		const older = () =>
+			gql<{ previewSyncPeer: SyncPairPreview }>(
+				`mutation PreviewSyncPeer($address: String!, $code: String!) { previewSyncPeer(address: $address, code: $code) { ${fields} } }`,
+				{ address, code },
+			).then(d => d.previewSyncPeer)
+		if (addresses.length < 2) return older()
+		return withFallback(
+			'sync0.8.2',
+			() =>
+				gql<{ previewSyncPeer: SyncPairPreview }>(
+					`mutation PreviewSyncPeer($address: String!, $code: String!, $addresses: [String!]) {
+						previewSyncPeer(address: $address, code: $code, addresses: $addresses) { ${fields} address }
+					}`,
+					{ address, code, addresses },
+				).then(d => d.previewSyncPeer),
+			older,
+		)
+	},
+
+	async connectSyncPeer(address: string, code: string, node: string, addresses: string[] = []): Promise<SyncPeer> {
+		const fields = 'node name address lastSeenAt online'
+		const older = () =>
+			gql<{ connectSyncPeer: SyncPeer }>(
+				`mutation ConnectSyncPeer($address: String!, $code: String!, $node: ID!) {
+					connectSyncPeer(address: $address, code: $code, node: $node) { ${fields} }
+				}`,
+				{ address, code, node },
+			).then(d => d.connectSyncPeer)
+		if (addresses.length < 2) return older()
+		return withFallback(
+			'sync0.8.2',
+			() =>
+				gql<{ connectSyncPeer: SyncPeer }>(
+					`mutation ConnectSyncPeer($address: String!, $code: String!, $node: ID!, $addresses: [String!]) {
+						connectSyncPeer(address: $address, code: $code, node: $node, addresses: $addresses) { ${fields} }
+					}`,
+					{ address, code, node, addresses },
+				).then(d => d.connectSyncPeer),
+			older,
+		)
+	},
+
+	async removeSyncPeer(node: string): Promise<SyncStatus> {
+		const data = await gql<{ removeSyncPeer: SyncStatus }>(
+			`mutation RemoveSyncPeer($node: ID!) { removeSyncPeer(node: $node) { ${STATUS} } }`,
+			{ node },
+		)
+		return data.removeSyncPeer
+	},
+
+	async syncNow(): Promise<SyncStatus> {
+		const data = await gql<{ syncNow: SyncStatus }>(`mutation SyncNow { syncNow { ${STATUS} } }`)
+		return data.syncNow
+	},
+
+	async allowSyncFirewall(): Promise<SyncStatus> {
+		const data = await gql<{ allowSyncFirewall: SyncStatus }>(`mutation AllowSyncFirewall { allowSyncFirewall { ${STATUS} ${STATUS_NEW} } }`)
+		return data.allowSyncFirewall
+	},
+
+	async installSyncExtension(packageName: string): Promise<void> {
+		await gql(
+			`mutation InstallSyncExtension($packageName: String!) { installSyncExtension(packageName: $packageName) { id } }`,
+			{ packageName },
+		)
+	},
+}

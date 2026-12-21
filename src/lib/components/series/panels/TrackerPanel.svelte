@@ -1,0 +1,540 @@
+<script lang="ts">
+  import { onMount, untrack } from "svelte";
+  import {
+    X, MagnifyingGlass, ArrowSquareOut, CircleNotch, GearSix, ArrowsClockwise,
+  } from "phosphor-svelte";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { app } from "#lib/state/app.svelte.ts";
+  import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
+  import { trackerState, statusesFor } from "#lib/state/trackers.svelte.ts";
+  import { trackingState } from "#lib/state/tracking.svelte.ts";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
+  import { askConfirm } from "#lib/state/ask.svelte.ts";
+  import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
+  import type { Manga } from "#lib/types/index.ts";
+  import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
+  import { timeAgo } from "#lib/core/util.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+
+  interface Props {
+    mediaId:   string;
+    manga:     Manga | null;
+    links:     TrackLink[];
+    onClose:   () => void;
+    onChanged: () => void;
+  }
+  let { mediaId, manga, links, onClose, onChanged }: Props = $props();
+
+  type TabId = "records" | string;
+
+  let local          = $state<TrackLink[]>(untrack(() => [...links]));
+  let activeTab      = $state<TabId>("records");
+  let refreshing     = $state(true);
+  let dirty          = $state(false);
+  let busyLink       = $state<string | null>(null);
+  let binding        = $state(false);
+  let syncing        = $state<string | null>(null);
+
+  let searchQuery    = $state(untrack(() => manga?.title ?? ""));
+  let searchResults  = $state<TrackSearchResult[]>([]);
+  let searching      = $state(false);
+  let searchInited   = $state<Set<string>>(new Set());
+
+  let editingId      = $state<string | null>(null);
+  let chapterDraft   = $state(0);
+
+
+  const connected = $derived(trackerState.list.filter((tr) => tr.isLoggedIn));
+  const linkFor   = (key: string) => local.find((l) => l.trackerKey === key);
+
+  onMount(() => {
+    trackerState.load();
+    tsunagu.libraryEntry(mediaId)
+      .then((e) => { if (!dirty && e?.trackLinks) local = e.trackLinks; })
+      .catch(() => {})
+      .finally(() => { refreshing = false; });
+  });
+
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  let searchSeq = 0;
+
+  $effect(() => {
+    const tab = activeTab;
+    untrack(() => {
+      clearTimeout(searchTimer);
+      searchSeq++;
+      searchResults   = [];
+      searching       = false;
+      if (tab === "records") return;
+      if (!searchInited.has(tab)) {
+        searchQuery  = manga?.title ?? "";
+        searchInited = new Set([...searchInited, tab]);
+      }
+      void runSearch(tab, searchQuery);
+    });
+  });
+
+  function autoFocus(node: HTMLElement) { setTimeout(() => node.focus(), 50); }
+
+  function onSearchInput() {
+    clearTimeout(searchTimer);
+    if (activeTab === "records") return;
+    const key = activeTab;
+    if (!searchQuery.trim()) { searchSeq++; searchResults = []; searching = false; return; }
+    searchTimer = setTimeout(() => runSearch(key, searchQuery), 400);
+  }
+
+  async function runSearch(key: string, query: string) {
+    if (!query.trim()) return;
+    const seq = ++searchSeq;
+    searching = true;
+    searchResults = [];
+    try {
+      const results = await tsunagu.trackSearch(key, query.trim(), manga?.contentType);
+      if (seq === searchSeq && activeTab === key) searchResults = results;
+    } catch (e) {
+      if (seq === searchSeq) errorToast(t("series.tracker.searchFailed"), e);
+    } finally {
+      if (seq === searchSeq) searching = false;
+    }
+  }
+
+  async function bind(key: string, r: TrackSearchResult) {
+    binding = true;
+    dirty = true;
+    try {
+      const link = await tsunagu.bindTrack(mediaId, key, r.remoteId);
+      local = [...local.filter((l) => l.trackerKey !== key), link];
+      searchResults = [];
+      activeTab = "records";
+      onChanged();
+      trackingState.loadAll(true).catch(() => {});
+      addToast({ kind: "success", title: t("series.tracker.nowTracking"), body: link.title });
+    } catch (e) {
+      errorToast(t("series.tracker.linkFailed"), e);
+    } finally {
+      binding = false;
+    }
+  }
+
+  async function confirmUnbind(link: TrackLink) {
+    const name = connected.find((tr) => tr.key === link.trackerKey)?.name;
+    const ok = await askConfirm({
+      title:  name ? t("series.tracker.unlinkTitle", { name }) : t("series.tracker.unlinkTitleGeneric"),
+      body:   name ? t("series.tracker.unlinkBody", { name }) : t("series.tracker.unlinkBodyGeneric"),
+      action: t("series.metadataMatch.unlink"),
+    });
+    if (ok) await unbind(link);
+  }
+
+  async function unbind(link: TrackLink) {
+    busyLink = link.id;
+    dirty = true;
+    try {
+      await tsunagu.unbindTrack(link.id);
+      local = local.filter((l) => l.id !== link.id);
+      onChanged();
+      trackingState.loadAll(true).catch(() => {});
+      addToast({ kind: "info", title: t("series.tracker.unlinked") });
+    } catch (e) {
+      errorToast(t("series.tracker.unlinkFailed"), e);
+    } finally {
+      busyLink = null;
+    }
+  }
+
+  async function patch(link: TrackLink, p: { status?: number; score?: number; lastChapterRead?: number }) {
+    busyLink = link.id;
+    dirty = true;
+    try {
+      const updated = await tsunagu.updateTrack(link.id, p);
+      local = local.map((l) => (l.id === updated.id ? updated : l));
+      onChanged();
+      trackingState.loadAll(true).catch(() => {});
+    } catch (e) {
+      errorToast(t("series.tracker.updateFailed"), e);
+    } finally {
+      busyLink = null;
+    }
+  }
+
+  async function resync(link: TrackLink) {
+    syncing = link.id;
+    dirty = true;
+    try {
+      const updated = await tsunagu.resyncTrack(link.id);
+      local = local.map((l) => (l.id === updated.id ? updated : l));
+      onChanged();
+      trackingState.loadAll(true).catch(() => {});
+      addToast({ kind: "success", title: t("series.tracker.synced"), body: `${updated.lastChapterRead}/${updated.totalChapters || "?"}` });
+    } catch (e) {
+      errorToast(t("series.tracker.syncFailed"), e);
+    } finally {
+      syncing = null;
+    }
+  }
+
+  function openEditor(link: TrackLink) {
+    editingId = link.id;
+    chapterDraft = link.lastChapterRead;
+  }
+  function cancelEditor() { editingId = null; }
+
+  async function submitChapter(link: TrackLink) {
+    const val = Math.max(0, chapterDraft);
+    editingId = null;
+    if (val === link.lastChapterRead) return;
+    await patch(link, { lastChapterRead: val });
+  }
+
+  function openSettings() {
+    onClose();
+    app.setSettingsOpen(true);
+  }
+</script>
+
+<Modal {onClose}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={t("series.header.tracking")}>
+
+    <div class="modal-header">
+      <div class="header-left">
+        <span class="modal-title">{t("series.header.tracking")}</span>
+        {#if manga?.title}<span class="modal-subtitle">{manga.title}</span>{/if}
+      </div>
+      <CloseButton onclick={onClose} />
+    </div>
+
+    {#if (trackerState.loading || refreshing) && trackerState.list.length === 0}
+      <div class="state-body">
+        <CircleNotch size={18} weight="light" class="anim-spin" style="color:var(--text-faint)" />
+      </div>
+
+    {:else if connected.length === 0}
+      <div class="state-body">
+        <p class="state-text">{t("series.tracker.noneConnected")}</p>
+        <button class="link-btn" onclick={openSettings}><GearSix size={12} weight="regular" /> {t("series.tracker.openSettings")}</button>
+      </div>
+
+    {:else}
+      <div class="tabs">
+        <button class="tab" class:tab-active={activeTab === "records"} onclick={() => (activeTab = "records")}>
+          {t("series.tracker.myList")}
+          {#if local.length > 0}<span class="tab-badge">{local.length}</span>{/if}
+        </button>
+        {#each connected as tr (tr.key)}
+          {@const rec = linkFor(tr.key)}
+          <button class="tab" class:tab-active={activeTab === tr.key}
+            onclick={() => (activeTab = tr.key)}>
+            <TrackerLogo trackerKey={tr.key} iconUrl={tr.iconUrl} size={13} />
+            {tr.name}
+            {#if rec}<span class="tab-dot"></span>{/if}
+          </button>
+        {/each}
+      </div>
+
+      {#if activeTab === "records"}
+        <div class="tab-body">
+          {#if local.length === 0}
+            <div class="state-body">
+              <p class="state-text">{t("series.tracker.notTracking")}</p>
+              <p class="state-hint">{t("series.tracker.notTrackingHint")}</p>
+            </div>
+          {:else}
+            {#each connected as tr (tr.key)}
+              {@const link = linkFor(tr.key)}
+              {#if link}
+                {@const numericScore = tr.scoreOptions.length > 0 && tr.scoreOptions.every((o) => /^\d+(\.\d+)?$/.test(o))}
+                {@const isBusy = busyLink === link.id}
+                {@const isEdit = editingId === link.id}
+                {@const pct = link.totalChapters > 0 ? Math.min(100, (link.lastChapterRead / link.totalChapters) * 100) : null}
+
+                <div class="record-card" class:record-busy={isBusy}>
+                  <div class="record-head">
+                    <div class="record-source">
+                      <TrackerLogo trackerKey={tr.key} iconUrl={tr.iconUrl} size={14} />
+                      <span class="record-source-name">{tr.name}</span>
+                      {#if link.url}
+                        <a href={link.url} target="_blank" rel="noreferrer" class="record-external" title={t("series.tracker.openOn", { name: tr.name })}>
+                          <ArrowSquareOut size={10} weight="light" />
+                        </a>
+                      {/if}
+                    </div>
+                    <div class="record-actions">
+                      <button class="icon-action" title={t("series.tracker.syncFromTracker")} disabled={syncing === link.id}
+                        onclick={() => resync(link)}>
+                        <ArrowsClockwise size={12} weight="light" class={syncing === link.id ? "anim-spin" : ""} />
+                      </button>
+                      <button class="icon-action icon-action-danger" title={t("series.metadataMatch.unlink")} disabled={isBusy}
+                        onclick={() => confirmUnbind(link)}>
+                        <X size={11} weight="bold" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <p class="record-title">{link.title}</p>
+
+                  <div class="record-body">
+                    <div class="tp-fields">
+                      <label class="tp-fld">
+                        <span>{t("series.tracker.status")}</span>
+                        {#key link.status}
+                          <select class="tp-input" value={link.status} disabled={isBusy}
+                            onchange={(e) => patch(link, { status: +(e.currentTarget as HTMLSelectElement).value })}>
+                            {#each statusesFor(tr, manga?.contentType) as s}<option value={s.value}>{s.label}</option>{/each}
+                          </select>
+                        {/key}
+                      </label>
+
+                      {#if tr.scoreOptions.length > 0}
+                        <label class="tp-fld">
+                          <span>{t("series.tracker.score")}</span>
+                          {#key link.score}
+                            {#if numericScore}
+                              <select class="tp-input" value={String(link.score)} disabled={isBusy}
+                                onchange={(e) => patch(link, { score: +(e.currentTarget as HTMLSelectElement).value })}>
+                                <option value="0">–</option>
+                                {#each tr.scoreOptions as opt}<option value={opt}>{opt}</option>{/each}
+                              </select>
+                            {:else}
+                              <input class="tp-input tp-num" type="number" min="0" step="1"
+                                value={link.score} disabled={isBusy}
+                                onchange={(e) => patch(link, { score: +(e.currentTarget as HTMLInputElement).value })} />
+                            {/if}
+                          {/key}
+                        </label>
+                      {/if}
+                    </div>
+
+                    {#if isEdit}
+                      <div class="editor">
+                        <div class="editor-row">
+                          <span class="editor-label">{t("series.tracker.chapterRead")}</span>
+                          <div class="editor-input-row">
+                            <input type="number" class="editor-input" min="0"
+                              max={link.totalChapters > 0 ? link.totalChapters : undefined}
+                              step="1" bind:value={chapterDraft}
+                              onkeydown={(e) => { if (e.key === "Enter") submitChapter(link); if (e.key === "Escape") { e.stopPropagation(); cancelEditor(); } }}
+                              use:autoFocus />
+                            {#if link.totalChapters > 0}<span class="editor-total">/ {link.totalChapters}</span>{/if}
+                          </div>
+                        </div>
+                        {#if link.totalChapters > 0}
+                          <input type="range" class="chapter-slider" min="0" max={link.totalChapters} step="1" bind:value={chapterDraft} />
+                        {/if}
+                        <div class="editor-actions">
+                          <button class="editor-cancel" onclick={cancelEditor}>{t("common.cancel")}</button>
+                          <button class="editor-save" onclick={() => submitChapter(link)}>{t("common.save")}</button>
+                        </div>
+                      </div>
+                    {:else}
+                      <button class="progress-row" onclick={() => openEditor(link)} disabled={isBusy}>
+                        <span class="progress-text">
+                          {#if link.totalChapters > 0}{t("series.tracker.progressOfTotal", { read: link.lastChapterRead, total: link.totalChapters })}
+                          {:else if link.lastChapterRead > 0}{t("series.tracker.progressRead", { read: link.lastChapterRead })}
+                          {:else}{t("series.tracker.setProgress")}{/if}
+                        </span>
+                        <span class="progress-edit-hint">{t("common.edit")}</span>
+                      </button>
+                      {#if pct !== null}
+                        <div class="progress-track"><div class="progress-fill" style="transform:scaleX({(pct) / 100})"></div></div>
+                      {/if}
+                    {/if}
+
+                    <span class="record-synced">{t("series.tracker.syncedAt", { time: link.lastSyncedAt ? timeAgo(Date.parse(link.lastSyncedAt)) : t("series.tracker.never") })}</span>
+                  </div>
+                </div>
+              {/if}
+            {/each}
+          {/if}
+        </div>
+
+      {:else}
+        {@const tr = connected.find((x) => x.key === activeTab)}
+        {@const bound = linkFor(activeTab)}
+        <div class="search-bar">
+          <MagnifyingGlass size={13} weight="light" class="search-icon" />
+          <input class="search-input" placeholder={t("series.tracker.searchPlaceholder", { name: tr?.name ?? "" })} bind:value={searchQuery}
+            oninput={onSearchInput}
+            onkeydown={(e) => { if (e.key === "Enter") runSearch(activeTab, searchQuery); }}
+            use:autoFocus />
+          {#if searching}<CircleNotch size={13} weight="light" class="anim-spin" style="color:var(--text-faint)" />{/if}
+        </div>
+
+        <div class="search-results">
+          {#if searching && searchResults.length === 0}
+            <div class="state-body"><p class="state-hint">{t("series.tracker.searching")}</p></div>
+          {:else if !searching && searchQuery.trim() && searchResults.length === 0}
+            <div class="state-body"><p class="state-text">{t("series.tracker.noResultsFor", { query: searchQuery })}</p></div>
+          {:else if !searchQuery.trim()}
+            <div class="state-body"><p class="state-hint">{t("series.tracker.typeToSearch")}</p></div>
+          {:else}
+            {#each searchResults as r (r.remoteId)}
+              {@const isBound = bound?.remoteId === r.remoteId}
+              {@const pick = () => { if (binding) return; isBound && bound ? confirmUnbind(bound) : bind(activeTab, r); }}
+              <div class="result-row" class:result-bound={isBound} class:result-disabled={binding}
+                role="button" tabindex={binding ? -1 : 0}
+                onclick={pick}
+                onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }}>
+                <div class="result-cover">
+                  <Thumbnail
+                    src={r.coverUrl}
+                    alt=""
+                    class="result-cover-img"
+                    contentType={r.mediaType === "ANIME" ? "ANIME" : "MANGA"}
+                  />
+                </div>
+                <div class="result-info">
+                  <span class="result-title">{r.title}</span>
+                  <div class="result-meta">
+                    {#if r.mediaType}<span class="result-tag">{r.mediaType === "ANIME" ? t("nav.contentAnime") : t("nav.contentManga")}</span>{/if}
+                    {#if r.publishingStatus}<span class="result-tag">{r.publishingStatus}</span>{/if}
+                    {#if r.totalChapters}<span class="result-tag">{t(r.mediaType === "ANIME" ? "series.tracker.episodesShort" : "series.tracker.chaptersShort", { count: r.totalChapters })}</span>{/if}
+                  </div>
+                  {#if r.summary}
+                    <p class="result-summary">{r.summary.slice(0, 140)}{r.summary.length > 140 ? "…" : ""}</p>
+                  {/if}
+                </div>
+                <span class="result-action" class:result-action-on={isBound}>{isBound ? t("series.metadataMatch.linked") : t("series.metadataMatch.link")}</span>
+              </div>
+            {/each}
+          {/if}
+        </div>
+      {/if}
+    {/if}
+
+  </div>
+</Modal>
+
+<style>
+  .modal {
+    width: min(540px, calc(100vw - 40px));
+    max-height: min(660px, calc(100vh - 72px));
+    display: flex; flex-direction: column;
+    background: var(--bg-surface); border: 1px solid var(--border-base);
+    border-radius: var(--radius-xl); overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset, 0 24px 64px rgba(0,0,0,0.6);
+    animation: scaleIn 0.15s ease both;
+  }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
+    border-bottom: 1px solid var(--border-dim); flex-shrink: 0;
+  }
+  .header-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .modal-title    { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
+  .modal-subtitle { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .state-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-10) var(--sp-5); flex: 1; }
+  .state-text { font-size: var(--text-sm); color: var(--text-muted); }
+  .state-hint { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); text-align: center; }
+  .link-btn { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 5px 12px; border-radius: var(--radius-md); border: 1px solid var(--accent-dim); background: var(--accent-muted); color: var(--accent-fg); cursor: pointer; }
+
+  .tabs { display: flex; align-items: center; gap: 1px; padding: 0 var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 10px 8px 9px; color: var(--text-faint); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; transition: color var(--t-base), border-color var(--t-base); margin-bottom: -1px; }
+  .tab:hover { color: var(--text-muted); }
+  .tab-active { color: var(--text-secondary); border-bottom-color: var(--accent); }
+  .tab-badge { font-size: 10px; padding: 0 4px; border-radius: var(--radius-full); background: var(--bg-overlay); color: var(--text-faint); min-width: 16px; text-align: center; line-height: 16px; }
+  .tab-active .tab-badge { background: var(--accent-muted); color: var(--accent-fg); }
+  .tab-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  .tab-body { flex: 1; overflow-y: auto; padding: var(--sp-3); scrollbar-width: none; display: flex; flex-direction: column; gap: var(--sp-2); }
+  .tab-body::-webkit-scrollbar { display: none; }
+
+  .record-card { display: flex; flex-direction: column; border-radius: var(--radius-lg); border: 1px solid var(--border-dim); background: var(--bg-raised); overflow: hidden; transition: border-color var(--t-base); }
+  .record-card:hover { border-color: var(--border-strong); }
+  .record-busy { opacity: 0.45; pointer-events: none; }
+
+  .record-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3) 0; }
+  .record-source { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .record-source-name { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
+  .record-external { display: flex; align-items: center; color: var(--text-faint); transition: color var(--t-base); }
+  .record-external:hover { color: var(--accent-fg); }
+  .record-actions { display: flex; align-items: center; gap: 2px; }
+
+  .icon-action { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); border: none; background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-base), background var(--t-base); flex-shrink: 0; }
+  .icon-action:hover:not(:disabled) { color: var(--text-muted); background: var(--bg-overlay); }
+  .icon-action-danger:hover:not(:disabled) { color: var(--color-error); background: color-mix(in srgb, var(--color-error) 10%, transparent); }
+  .icon-action:disabled { opacity: 0.3; cursor: default; }
+
+  .record-title { margin: var(--sp-1) 0 0; padding: 0 var(--sp-3); font-size: var(--text-xs); color: var(--text-secondary); line-height: var(--leading-snug); }
+
+  .record-body { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+
+  .tp-fields { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+  .tp-fld { display: flex; flex-direction: column; gap: 3px; }
+  .tp-fld > span { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+
+  .tp-input {
+    height: 30px; padding: 0 8px;
+    background-color: var(--bg-raised); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); color: var(--text-primary);
+    font-family: inherit; font-size: var(--text-xs); outline: none;
+    appearance: none; -webkit-appearance: none;
+    transition: border-color var(--t-base);
+  }
+  .tp-input:focus { border-color: var(--accent-dim); }
+  select.tp-input {
+    width: 148px; cursor: pointer; padding-right: 24px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%23888' stroke-width='1.3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  select.tp-input option { background: var(--bg-surface); color: var(--text-secondary); }
+  .tp-num { width: 68px; appearance: textfield; -moz-appearance: textfield; }
+  .tp-num::-webkit-inner-spin-button, .tp-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .progress-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid transparent; background: none; cursor: pointer; text-align: left; transition: background var(--t-fast), border-color var(--t-fast); }
+  .progress-row:hover:not(:disabled) { background: var(--bg-overlay); border-color: var(--border-dim); }
+  .progress-row:disabled { cursor: default; }
+  .progress-text { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+  .progress-edit-hint { font-family: var(--font-ui); font-size: 10px; color: var(--text-faint); opacity: 0; letter-spacing: var(--tracking-wide); transition: opacity var(--t-fast); }
+  .progress-row:hover:not(:disabled) .progress-edit-hint { opacity: 0.5; }
+  .progress-track { height: 2px; background: var(--border-strong); border-radius: var(--radius-full); overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: var(--radius-full); transform-origin: left center; transition: transform 0.3s ease; }
+
+  .record-synced { font-family: var(--font-ui); font-size: 10px; color: var(--text-faint); opacity: 0.7; letter-spacing: var(--tracking-wide); }
+
+  .editor { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: var(--bg-surface); }
+  .editor-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .editor-label { font-family: var(--font-ui); font-size: 10px; color: var(--text-faint); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+  .editor-input-row { display: flex; align-items: center; gap: var(--sp-2); }
+  .editor-input { width: 60px; background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 3px 6px; font-family: var(--font-ui); font-size: var(--text-sm); color: var(--text-primary); outline: none; text-align: center; transition: border-color var(--t-base); appearance: textfield; -moz-appearance: textfield; }
+  .editor-input::-webkit-inner-spin-button, .editor-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .editor-input:focus { border-color: var(--accent); }
+  .editor-total { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); }
+  .chapter-slider { width: 100%; accent-color: var(--accent); cursor: pointer; height: 3px; }
+  .editor-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; padding-top: var(--sp-1); }
+  .editor-save { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 4px 12px; border-radius: var(--radius-sm); border: 1px solid var(--accent-dim); background: var(--accent-muted); color: var(--accent-fg); cursor: pointer; transition: filter var(--t-base); }
+  .editor-save:hover { filter: brightness(1.15); }
+  .editor-cancel { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 4px 8px; border-radius: var(--radius-sm); border: none; background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-base); }
+  .editor-cancel:hover { color: var(--text-muted); }
+
+  .search-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
+  .search-input { flex: 1; background: none; border: none; outline: none; font-size: var(--text-sm); color: var(--text-primary); font-family: inherit; }
+  .search-input::placeholder { color: var(--text-faint); }
+  .search-bar :global(.search-icon) { color: var(--text-faint); flex-shrink: 0; }
+
+  .search-results { flex: 1; overflow-y: auto; padding: var(--sp-2); scrollbar-width: none; }
+  .search-results::-webkit-scrollbar { display: none; }
+
+  .result-row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-3); border-radius: var(--radius-md); text-align: left; cursor: pointer; user-select: none; transition: background var(--t-fast); }
+  .result-row:hover:not(.result-disabled) { background: var(--bg-raised); }
+  .result-row:focus-visible { outline: none; background: var(--bg-raised); box-shadow: inset 0 0 0 1px var(--accent-dim); }
+  .result-disabled { opacity: 0.4; cursor: default; }
+  .result-bound { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .result-cover { width: 40px; height: 56px; flex-shrink: 0; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); overflow: hidden; background: var(--bg-raised); }
+  :global(.result-cover .result-cover-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .result-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .result-title { font-size: var(--text-sm); color: var(--text-secondary); line-height: var(--leading-snug); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+  .result-meta { display: flex; flex-wrap: wrap; gap: 4px; }
+  .result-tag { font-family: var(--font-ui); font-size: 10px; letter-spacing: var(--tracking-wide); padding: 1px 5px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: var(--bg-raised); color: var(--text-faint); }
+  .result-summary { font-size: var(--text-xs); color: var(--text-faint); line-height: var(--leading-snug); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .result-action { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 3px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); flex-shrink: 0; align-self: center; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .result-row:hover:not(:disabled) .result-action { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
+  .result-action-on { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
+
+
+</style>

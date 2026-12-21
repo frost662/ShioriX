@@ -1,0 +1,107 @@
+<script lang="ts">
+  import { MagnifyingGlass } from 'phosphor-svelte'
+  import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
+  import { t } from '#lib/i18n/index.svelte.ts'
+  import type { Manga } from '#lib/types/index.ts'
+  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
+
+  let {
+    slotIndex,
+    libraryManga,
+    loading,
+    onpin,
+    onclose,
+  }: {
+    slotIndex:    1 | 2 | 3
+    libraryManga: Manga[]
+    loading:      boolean
+    onpin:        (m: Manga) => void
+    onclose:      () => void
+  } = $props()
+
+  let search = $state('')
+
+  function focusEl(node: HTMLElement) { node.focus() }
+
+  const results = $derived(
+    search.trim()
+      ? libraryManga.filter(m => m.title.toLowerCase().includes(search.toLowerCase())).slice(0, 20)
+      : libraryManga.slice(0, 20)
+  )
+</script>
+
+<Modal onClose={onclose}>
+  <div class="modal dialog-card" role="dialog" aria-modal="true" aria-label={t('home.picker.title', { slot: slotIndex + 1 })}>
+    <div class="modal-header">
+      <span class="modal-title">{t('home.picker.title', { slot: slotIndex + 1 })}</span>
+      <CloseButton onclick={onclose} />
+    </div>
+    <div class="search-wrap">
+      <MagnifyingGlass size={12} weight="light" style="color:var(--text-faint);flex-shrink:0" />
+      <input class="search-input" placeholder={t('home.picker.searchPlaceholder')} bind:value={search} use:focusEl />
+    </div>
+    <div class="list">
+      {#if loading}
+        <p class="empty-msg">{t('common.loading')}</p>
+      {:else if results.length === 0}
+        <p class="empty-msg">{t('home.picker.noResults')}</p>
+      {:else}
+        {#each results as m (`${m.extensionId}-${m.sourceEntryId}`)}
+          <button class="list-row" onclick={() => onpin(m)}>
+            <Thumbnail src={m.thumbnailUrl} alt={m.title} class="row-thumb" width={40} contentType={m.contentType} />
+            <div class="row-info">
+              <span class="row-title">{m.title}</span>
+              {#if m.sourceName || m.source?.displayName}<span class="row-source">{m.sourceName ?? m.source?.displayName}</span>{/if}
+            </div>
+          </button>
+        {/each}
+      {/if}
+    </div>
+  </div>
+</Modal>
+
+<style>
+  .modal {
+    width: min(460px, calc(100vw - 48px)); max-height: 68vh;
+    display: flex; flex-direction: column;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: var(--sp-4) var(--sp-5);
+    border-bottom: 1px solid var(--border-dim); flex-shrink: 0;
+  }
+  .modal-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); }
+
+  .search-wrap {
+    display: flex; align-items: center; gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--border-dim); flex-shrink: 0;
+  }
+  .search-input { flex: 1; background: none; border: none; outline: none; color: var(--text-primary); font-size: var(--text-sm); }
+  .search-input::placeholder { color: var(--text-faint); }
+
+  .list { flex: 1; overflow-y: auto; padding: var(--sp-2); scrollbar-width: none; }
+  .list::-webkit-scrollbar { display: none; }
+
+  .empty-msg {
+    font-family: var(--font-ui); font-size: var(--text-xs);
+    color: var(--text-faint); padding: var(--sp-4) var(--sp-3); text-align: center;
+  }
+  .list-row {
+    display: flex; align-items: center; gap: var(--sp-3); width: 100%;
+    padding: 8px var(--sp-3); border-radius: var(--radius-md);
+    border: none; background: none; text-align: left; cursor: pointer;
+    transition: background var(--t-fast);
+  }
+  .list-row:hover { background: var(--bg-raised); }
+  :where(.list-row) :global(.row-thumb) {
+    height: 50px; width: 35px; aspect-ratio: 1/1.42;
+    border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0;
+    border: 1px solid var(--border-dim); background: var(--bg-raised); display: block;
+  }
+  .row-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
+  .row-title { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-source { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+
+</style>

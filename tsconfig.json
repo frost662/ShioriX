@@ -1,0 +1,12 @@
+{
+  "extends": "$app/tsconfig",
+  "include": ["src", "*"],
+  "compilerOptions": {
+    "sourceMap": true,
+    "strict": true,
+    // Mirrors package.json "imports", which svelte-check --tsgo ignores when typing .svelte components.
+    "paths": {
+      "#lib/*": ["./src/lib/*"]
+    }
+  }
+}

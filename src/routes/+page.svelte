@@ -1,0 +1,26 @@
+<script lang="ts" module>
+  let launchRedirectDone = false
+</script>
+
+<script lang="ts">
+  import { goto } from '$app/navigation'
+  import Home from '#lib/components/home/Home.svelte'
+  import { settingsState } from '#lib/state/settings.svelte.ts'
+
+  const DEFAULT_VIEW_PATHS: Record<string, string> = {
+    library:    '/library',
+    browse:     '/browse',
+    downloads:  '/downloads',
+    recent:     '/recent',
+    extensions: '/extensions',
+  }
+
+  $effect(() => {
+    if (!settingsState.loaded || launchRedirectDone) return
+    launchRedirectDone = true
+    const path = DEFAULT_VIEW_PATHS[settingsState.settings.defaultView ?? 'home']
+    if (path) goto(path, { replace: true })
+  })
+</script>
+
+<Home />

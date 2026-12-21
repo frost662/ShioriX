@@ -1,0 +1,186 @@
+<script lang="ts">
+	import ThreeDCard from '#lib/components/shared/manga/ThreeDCard.svelte'
+	import { appState } from '#lib/state/app.svelte.ts'
+	import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
+	import { settingsState } from '#lib/state/settings.svelte.ts'
+	import { cache } from '#lib/core/cache/queryCache.ts'
+	import { replayOnboarding } from '#lib/state/onboarding.svelte.ts'
+	import { invoke } from '@tauri-apps/api/core'
+	import { getVersion } from '@tauri-apps/api/app'
+	import { t } from '#lib/i18n/index.svelte.ts'
+	import { timeAgo, errorMessage } from '#lib/core/util.ts'
+
+	interface PerfSnapshot { cacheEntries: number; cacheKeys: string[]; oldestEntryMs: number | null; newestEntryMs: number | null }
+
+	let perfSnapshot    = $state<PerfSnapshot | null>(null)
+	let splashTriggered = $state(false)
+	let expOpen         = $state(false)
+	let appVersion      = $state('…')
+	let helloAvailable  = $state<boolean | null>(null)
+	let helloBusy       = $state(false)
+
+	$effect(() => {
+		getVersion().then(v => appVersion = v).catch(() => {})
+		refreshPerfMetrics()
+		invoke<boolean>('windows_hello_available').then(v => helloAvailable = v).catch(() => helloAvailable = false)
+	})
+
+	function refreshPerfMetrics() {
+		let entries = 0, oldest: number | null = null, newest: number | null = null
+		const foundKeys: string[] = []
+		const checkKey = (k: string) => {
+			const age = cache?.ageOf?.(k)
+			if (age !== undefined) {
+				entries++
+				foundKeys.push(k)
+				const ts = Date.now() - age
+				if (oldest === null || ts < oldest) oldest = ts
+				if (newest === null || ts > newest) newest = ts
+			}
+		}
+		['library', 'sources', 'popular'].forEach(checkKey);
+		['Action','Romance','Fantasy','Comedy','Drama','Horror','Sci-Fi','Adventure','Thriller',
+		 'Isekai','Supernatural','Historical','Psychological','Sports','Mystery','Mecha',
+		 'Slice of Life','School Life','Martial Arts','Magic','Military'].forEach(g => checkKey(`genre:${g}`))
+		perfSnapshot = { cacheEntries: entries, cacheKeys: foundKeys, oldestEntryMs: oldest, newestEntryMs: newest }
+	}
+
+	function fmtAge(ts: number | null) {
+		if (ts === null) return '-'
+		const secs = Math.floor((Date.now() - ts) / 1000)
+		return secs < 60 ? t('settings.devtools.secondsAgo', { n: secs }) : timeAgo(ts)
+	}
+
+	function triggerSplash() {
+		if (appState.devSplash) return
+		splashTriggered = true
+		setTimeout(() => splashTriggered = false, 200)
+		appState.devSplash = true
+	}
+
+	async function testWindowsHello() {
+		helloBusy = true
+		try {
+			await invoke('windows_hello_authenticate', { reason: t('settings.devtools.helloReason') })
+			addToast({ kind: 'success', title: 'Windows Hello', body: t('settings.devtools.helloVerified') })
+		} catch (e) {
+			errorToast('Windows Hello', e)
+		} finally { helloBusy = false }
+	}
+</script>
+
+<div class="s-panel">
+
+	<div class="s-section">
+		<p class="s-section-title">{t('settings.devtools.toastsTitle')}</p>
+		<div class="s-section-body">
+			<div class="s-row">
+				<div class="s-row-info"><span class="s-label">{t('settings.devtools.fireToast')}</span><span class="s-desc">{t('settings.devtools.fireToastDesc')}</span></div>
+				<div class="s-dev-pill-group">
+					{#each (['success', 'error', 'info', 'download'] as const) as kind (kind)}
+						{@const label = kind === 'success' ? 'S' : kind === 'error' ? 'E' : kind === 'info' ? 'I' : 'D'}
+						{@const title = kind === 'success' ? 'Library updated' : kind === 'error' ? 'Could not reach server' : kind === 'info' ? 'Already up to date' : 'Download complete'}
+						{@const body  = kind === 'success' ? '3 new chapters across 2 series' : kind === 'error' ? 'Connection refused' : kind === 'info' ? 'No new chapters found' : 'Berserk · Ch. 372 ready to read'}
+						<button class="s-dev-pill {kind}" onclick={() => addToast({ kind, title, body })}>{label}</button>
+					{/each}
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="s-section">
+		<p class="s-section-title">{t('settings.devtools.onboardingTitle')}</p>
+		<div class="s-section-body">
+			<div class="s-row">
+				<div class="s-row-info"><span class="s-label">{t('settings.devtools.replayOnboarding')}</span><span class="s-desc">{t('settings.devtools.replayOnboardingDesc')}</span></div>
+				<button class="s-btn" onclick={replayOnboarding}>{t('settings.devtools.replay')}</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="s-section">
+		<p class="s-section-title">{t('settings.devtools.previewsTitle')}</p>
+		<div class="s-section-body">
+			<div class="s-row">
+				<div class="s-row-info"><span class="s-label">{t('settings.devtools.idleSplash')}</span><span class="s-desc">{t('settings.devtools.idleSplashDesc')}</span></div>
+				<button class="s-btn" class:s-btn-accent={splashTriggered} onclick={triggerSplash}>{t('settings.devtools.show')}</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="s-section">
+		<p class="s-section-title">{t('settings.devtools.biometricsTitle')}</p>
+		<div class="s-section-body">
+			<div class="s-row">
+				<div class="s-row-info">
+					<span class="s-label">Windows Hello</span>
+					<span class="s-desc">{t('settings.devtools.helloAvailable', { value: helloAvailable === null ? '…' : helloAvailable ? t('settings.devtools.yes') : t('settings.devtools.no') })}</span>
+				</div>
+				<button class="s-btn" disabled={!helloAvailable || helloBusy} onclick={testWindowsHello}>
+					{helloBusy ? '…' : t('settings.devtools.test')}
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="s-section">
+		<button class="s-collapsible-trigger" onclick={() => expOpen = !expOpen} aria-expanded={expOpen}>
+			<span class="s-label">{t('settings.devtools.experimental')}</span>
+			<svg class="s-collapsible-caret" class:open={expOpen} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
+		</button>
+		{#if expOpen}
+			<div class="s-collapsible-body">
+				<div class="s-row" style="flex-direction:column;align-items:flex-start;gap:var(--sp-3)">
+					<span class="s-desc">{t('settings.devtools.tiltCards')}</span>
+					<div style="display:flex;gap:var(--sp-3)">
+						{#each [{ title: 'Berserk', sub: 'Ch. 372', hue: '265' }, { title: 'Vinland Saga', sub: 'Ch. 208', hue: '200' }, { title: 'Dungeon Meshi', sub: 'Ch. 97', hue: '140' }] as card (card.title)}
+							<ThreeDCard>
+								<div style="width:72px;height:100px;border-radius:var(--radius-md);background:hsl({card.hue},40%,18%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:var(--sp-2)">
+									<span style="font-size:var(--text-2xs);color:var(--text-secondary);text-align:center;line-height:1.2">{card.title}</span>
+									<span style="font-size:10px;color:var(--text-faint)">{card.sub}</span>
+								</div>
+							</ThreeDCard>
+						{/each}
+					</div>
+				</div>
+			</div>
+		{/if}
+	</div>
+
+	<div class="s-section">
+		<p class="s-section-title">{t('settings.devtools.runtimeTitle')}</p>
+		<div class="s-section-body">
+			<div class="s-dev-grid">
+				<span class="s-dev-key">{t('settings.devtools.cache')}</span>   <span class="s-dev-val">{perfSnapshot ? t('settings.devtools.entries', { count: perfSnapshot.cacheEntries }) : t('settings.devtools.entriesUnknown')}</span>
+				<span class="s-dev-key">{t('settings.devtools.version')}</span> <span class="s-dev-val">{appVersion} · {import.meta.env.MODE}</span>
+			</div>
+			<div class="s-row">
+				<div class="s-row-info">
+					{#if perfSnapshot && perfSnapshot.cacheEntries > 0}
+						<span class="s-desc">{perfSnapshot.cacheKeys.join(', ')}</span>
+						<span class="s-desc">{t('settings.devtools.cacheAges', { oldest: fmtAge(perfSnapshot.oldestEntryMs), newest: fmtAge(perfSnapshot.newestEntryMs) })}</span>
+					{/if}
+				</div>
+				<button class="s-btn-icon" onclick={refreshPerfMetrics} title={t('settings.devtools.refreshCacheStats')}>↺</button>
+			</div>
+		</div>
+	</div>
+
+</div>
+
+<style>
+	.s-dev-input {
+		width: 90px;
+		padding: 6px 8px;
+		border-radius: var(--radius-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--border-dim);
+		color: var(--text-primary);
+		font-size: var(--text-sm);
+		font-family: var(--font-ui);
+	}
+	.s-dev-input:focus {
+		outline: none;
+		border-color: var(--border-strong);
+	}
+</style>

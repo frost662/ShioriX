@@ -1,0 +1,388 @@
+<script lang="ts">
+  import { titleSimilarity } from "#lib/core/titles.ts";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
+  import { errorMessage } from "#lib/core/util.ts";
+  import { X, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { onMount, untrack } from "svelte";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
+  import { migrateMedia } from "#lib/components/shared/manga/lib/migrateMedia.ts";
+  import { migrationState, startMigration as startMigrationJob, followMigration } from "#lib/state/migration.svelte.ts";
+  import type { MigrationJob } from "#lib/server-adapters/tsunagu/library.ts";
+  import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import SourcePicker  from "#lib/components/extensions/SourcePicker.svelte";
+  import Modal         from "#lib/components/shared/ui/Modal.svelte";
+  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
+
+  import { addToast }        from "#lib/state/notifications.svelte.ts";
+  import { t }               from "#lib/i18n/index.svelte.ts";
+  import type { Manga, Source } from "#lib/types/index.ts";
+  import type { PreviewChapter, ContentType } from "#lib/server-adapters/types.ts";
+  import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
+  import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+
+  interface Props {
+    sourceId:      string;
+    sourceName:    string;
+    sourceIconUrl: string;
+    contentType?:  ContentType | null;
+    manga:         LibraryManga[];
+    onClose:       () => void;
+    onDone:        () => void;
+  }
+  let { sourceId, sourceName, sourceIconUrl, contentType = null, manga, onClose, onDone }: Props = $props();
+
+  type Phase = "pick-target" | "review" | "migrating" | "done";
+
+  interface EntryResult {
+    manga:      LibraryManga;
+    match:      Manga | null;
+    chapters:   PreviewChapter[];
+    similarity: number;
+    status:     "pending" | "searching" | "found" | "no-match" | "migrating" | "migrated" | "failed";
+    error?:     string;
+  }
+
+
+
+  let phase: Phase              = $state("pick-target");
+  const allSources: Source[]    = $derived(extensionsState.installed
+    .filter(e => e.installed && e.id !== sourceId && (!contentType || e.contentType === contentType))
+    .map(toSource));
+  let targetSource: Source | null = $state(null);
+
+  let entries: EntryResult[]    = $state([]);
+  let searchProgress            = $state({ done: 0, total: 0 });
+  let migrateProgress           = $state({ done: 0, total: 0, failed: 0 });
+
+  const foundCount   = $derived(entries.filter(e => e.status === "found").length);
+  const noMatchCount = $derived(entries.filter(e => e.status === "no-match").length);
+  const migratedCount = $derived(entries.filter(e => e.status === "migrated").length);
+  const failedCount  = $derived(entries.filter(e => e.status === "failed").length);
+
+  async function startSearch(target: Source) {
+    targetSource = target;
+    phase = "review";
+    entries = manga.map(m => ({ manga: m, match: null, chapters: [], similarity: 0, status: "pending" }));
+    searchProgress = { done: 0, total: manga.length };
+
+    for (let i = 0; i < entries.length; i++) {
+      entries[i] = { ...entries[i], status: "searching" };
+      try {
+        const resp = await tsunagu.search(target.id, entries[i].manga.title, 1);
+        const results = resp.results
+          .map((r) => ({ manga: toBrowseManga(r, target.id), similarity: titleSimilarity(entries[i].manga.title, r.title) }))
+          .sort((a, b) => b.similarity - a.similarity);
+
+        if (results.length > 0 && results[0].similarity > 0.3) {
+          entries[i] = { ...entries[i], match: results[0].manga, similarity: results[0].similarity, status: "found" };
+        } else {
+          entries[i] = { ...entries[i], status: "no-match" };
+        }
+      } catch (e) {
+        entries[i] = { ...entries[i], status: "no-match", error: errorMessage(e) };
+      }
+      searchProgress = { done: i + 1, total: manga.length };
+    }
+  }
+
+  function setEntryMatch(idx: number, match: Manga, similarity: number) {
+    entries[idx] = { ...entries[idx], match, similarity, status: "found" };
+  }
+
+  function excludeEntry(idx: number) {
+    entries[idx] = { ...entries[idx], status: "no-match", match: null };
+  }
+
+  let serverRun = $state(false);
+  let destroyed = false;
+  $effect(() => () => { destroyed = true; });
+
+  $effect(() => {
+    const job = migrationState.job;
+    if (serverRun && job) untrack(() => showJob(job));
+  });
+
+  async function startMigration() {
+    const toMigrate = entries.filter(e => e.status === "found" && e.match);
+    migrateProgress = { done: 0, total: toMigrate.length, failed: 0 };
+    phase = "migrating";
+
+    let job: MigrationJob | null;
+    try {
+      job = await startMigrationJob(toMigrate.map(e => ({
+        mediaId: e.manga.id, toExtensionId: targetSource!.id, toExternalId: e.match!.sourceEntryId!,
+      })));
+    } catch (e) {
+      errorToast(t("extensions.migrate.failed"), e);
+      phase = "review";
+      return;
+    }
+    if (!job) return migrateHere(toMigrate);
+    serverRun = true;
+  }
+
+  function showJob(job: MigrationJob) {
+    const byId = new Map(job.items.map(it => [it.mediaId, it]));
+    entries = entries.map(e => {
+      const it = byId.get(e.manga.id);
+      if (!it) return e;
+      const status: EntryResult["status"] =
+        it.state === "MIGRATED" ? "migrated" : it.state === "FAILED" ? "failed" : it.state === "MIGRATING" ? "migrating" : e.status;
+      return { ...e, status, error: it.error ?? undefined };
+    });
+    migrateProgress = { done: job.done, total: job.total, failed: job.failed };
+    if (!job.running) phase = "done";
+  }
+
+  async function cancelMigration() {
+    await tsunagu.cancelMigration().catch(() => {});
+  }
+
+  // Servers before 0.8.2 can only migrate one title per request, so the window drives the batch.
+  async function migrateHere(toMigrate: EntryResult[]) {
+    for (const entry of toMigrate) {
+      const idx = entries.indexOf(entry);
+      entries[idx] = { ...entries[idx], status: "migrating" };
+      try {
+        await migrateMedia(entry.manga.id, targetSource!.id, entry.match!.sourceEntryId!);
+        entries[idx] = { ...entries[idx], status: "migrated" };
+        migrateProgress = { ...migrateProgress, done: migrateProgress.done + 1 };
+      } catch (e) {
+        entries[idx] = { ...entries[idx], status: "failed", error: errorMessage(e) };
+        migrateProgress = { ...migrateProgress, done: migrateProgress.done + 1, failed: migrateProgress.failed + 1 };
+      }
+    }
+
+    phase = "done";
+    addToast({
+      kind: "success",
+      title: t("extensions.migrate.toastComplete"),
+      body: t("extensions.migrate.toastBody", { migrated: migrateProgress.done - migrateProgress.failed, failed: migrateProgress.failed }),
+    });
+  }
+
+  onMount(() => {
+    void extensionsState.load();
+    // Reopened while a batch runs on the server: show it instead of starting over.
+    tsunagu.migrationJob().then(job => {
+      if (!job?.running || destroyed) return;
+      const known = new Map(manga.map(m => [m.id, m]));
+      entries = job.items.map(it => ({
+        manga: known.get(it.mediaId) ?? { id: it.mediaId, title: it.title, thumbnailUrl: "", unreadCount: 0, downloadCount: 0, contentType: contentType ?? "MANGA", source: null },
+        match: null, chapters: [], similarity: 0, status: "pending",
+      }));
+      phase = "migrating";
+      serverRun = true;
+      void followMigration(job);
+    }).catch(() => {});
+  });
+</script>
+
+<Modal {onClose}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={sourceName}>
+
+    <div class="modal-header">
+      <div class="source-context">
+        <div class="source-icon-wrap">
+          <ExtensionIcon src={sourceIconUrl} alt={sourceName} class="src-icon" size={36} />
+        </div>
+        <div class="source-context-info">
+          <span class="modal-eyebrow">{t("extensions.migrate.eyebrow")}</span>
+          <span class="modal-title">{sourceName}</span>
+          <span class="modal-sub">{t("extensions.migrate.titlesInLibrary", { count: manga.length })}</span>
+        </div>
+      </div>
+      <CloseButton onclick={onClose} />
+    </div>
+
+    <div class="body">
+
+      {#if phase === "pick-target"}
+        <div class="phase-label-row">
+          <span class="phase-label">{t("extensions.migrate.selectDestination")}</span>
+        </div>
+        <SourcePicker sources={allSources} loading={extensionsState.loading} emptyText={extensionsState.error ?? t("extensions.migrate.noOtherSources")} onPick={startSearch} />
+
+      {:else if phase === "review" || phase === "migrating" || phase === "done"}
+        <div class="review-header">
+          <div class="review-route">
+            <div class="review-source">
+              <div class="source-icon-wrap small">
+                <ExtensionIcon src={sourceIconUrl} alt={sourceName} class="source-icon" size={20} />
+              </div>
+              <span class="review-source-name">{sourceName}</span>
+            </div>
+            <ArrowRight size={14} weight="light" style="color:var(--text-faint);flex-shrink:0" />
+            {#if targetSource}
+              <div class="review-source">
+                <div class="source-icon-wrap small">
+                  <ExtensionIcon src={targetSource.iconUrl} alt={targetSource.name} class="source-icon" size={20} />
+                </div>
+                <span class="review-source-name">{targetSource.displayName}</span>
+              </div>
+            {/if}
+          </div>
+
+          {#if phase === "review"}
+            <div class="review-progress-row">
+              <div class="review-progress-bar">
+                <div class="review-progress-fill" style="transform:scaleX({(searchProgress.total ? (searchProgress.done / searchProgress.total) * 100 : 0) / 100})"></div>
+              </div>
+              <span class="review-progress-label">
+                {#if searchProgress.done < searchProgress.total}
+                  {t("extensions.migrate.searchingProgress", { current: searchProgress.done + 1, total: searchProgress.total })}
+                {:else}
+                  {t("extensions.migrate.reviewSummary", { found: foundCount, noMatch: noMatchCount })}
+                {/if}
+              </span>
+            </div>
+          {:else if phase === "migrating"}
+            <div class="review-progress-row">
+              <div class="review-progress-bar">
+                <div class="review-progress-fill" style="transform:scaleX({(migrateProgress.total ? (migrateProgress.done / migrateProgress.total) * 100 : 0) / 100})"></div>
+              </div>
+              <span class="review-progress-label">{t("extensions.migrate.migratingProgress", { done: migrateProgress.done, total: migrateProgress.total })}</span>
+              {#if serverRun}<button class="back-btn" onclick={cancelMigration}>{t("common.cancel")}</button>{/if}
+            </div>
+            {#if serverRun}<span class="hint">{t("extensions.migrate.keepsRunning")}</span>{/if}
+          {:else}
+            <div class="done-summary">
+              <Check size={13} weight="bold" style="color:var(--color-success)" />
+              <span class="done-label">{failedCount > 0 ? t("extensions.migrate.doneSummaryFailed", { migrated: migratedCount, failed: failedCount }) : t("extensions.migrate.doneSummary", { migrated: migratedCount })}</span>
+            </div>
+          {/if}
+        </div>
+
+        <div class="entry-list">
+          {#each entries as entry, idx}
+            <div class="entry-row" class:entry-migrated={entry.status === "migrated"} class:entry-failed={entry.status === "failed"}>
+              <div class="entry-cover-wrap">
+                <Thumbnail src={resolvedCover(entry.manga.id, entry.manga.thumbnailUrl)} alt={entry.manga.title} class="entry-cover" />
+              </div>
+
+              <div class="entry-info">
+                <span class="entry-title">{entry.manga.title}</span>
+                {#if entry.status === "found" && entry.match}
+                  <span class="entry-match">
+                    <Sparkle size={9} weight="fill" style="color:var(--accent-fg);flex-shrink:0" />
+                    {entry.match.title}
+                    <span class="entry-sim">{Math.round(entry.similarity * 100)}%</span>
+                  </span>
+                {:else if entry.status === "no-match"}
+                  <span class="entry-no-match">{t("extensions.migrate.noMatch")}</span>
+                {:else if entry.status === "searching"}
+                  <span class="entry-searching">{t("extensions.migrate.searching")}</span>
+                {:else if entry.status === "migrating"}
+                  <span class="entry-searching">{t("extensions.migrate.migrating")}</span>
+                {:else if entry.status === "migrated"}
+                  <span class="entry-done">{t("extensions.migrate.migrated")}</span>
+                {:else if entry.status === "failed"}
+                  <span class="entry-fail">{entry.error ?? t("extensions.migrate.failed")}</span>
+                {/if}
+              </div>
+
+              <div class="entry-status">
+                {#if entry.status === "searching" || entry.status === "migrating"}
+                  <CircleNotch size={13} weight="light" class="anim-spin" style="color:var(--text-faint)" />
+                {:else if entry.status === "found"}
+                  <div class="entry-cover-match">
+                    <Thumbnail src={resolvedCover(entry.match!.id, entry.match!.thumbnailUrl)} alt={entry.match!.title} class="entry-match-cover" />
+                  </div>
+                  {#if phase === "review"}
+                    <button class="entry-exclude-btn" onclick={() => excludeEntry(idx)} title={t("extensions.migrate.exclude")}>
+                      <X size={10} weight="bold" />
+                    </button>
+                  {/if}
+                {:else if entry.status === "migrated"}
+                  <Check size={13} weight="bold" style="color:var(--color-success)" />
+                {:else if entry.status === "failed"}
+                  <Warning size={13} weight="light" style="color:var(--color-error)" />
+                {/if}
+              </div>
+            </div>
+          {/each}
+        </div>
+
+        {#if phase === "review" && searchProgress.done === searchProgress.total}
+          <div class="review-actions">
+            <button class="back-btn" onclick={() => { phase = "pick-target"; entries = []; }}>{t("extensions.migrate.changeSource")}</button>
+            <button class="migrate-btn" onclick={startMigration} disabled={foundCount === 0}>
+              <Swap size={13} weight="bold" />
+              {t("extensions.migrate.migrateTitles", { count: foundCount })}
+            </button>
+          </div>
+        {/if}
+
+        {#if phase === "done"}
+          <div class="review-actions">
+            <button class="migrate-btn" onclick={onDone}><Check size={13} weight="bold" /> {t("common.done")}</button>
+          </div>
+        {/if}
+      {/if}
+
+    </div>
+  </div>
+</Modal>
+
+<style>
+  .modal { background: var(--bg-base); border: 1px solid var(--border-base); border-radius: var(--radius-xl); width: 560px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
+
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
+  .source-context { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+  .source-icon-wrap { width: 36px; height: 36px; border-radius: var(--radius-md); overflow: hidden; flex-shrink: 0; background: var(--bg-raised); border: 1px solid var(--border-dim); }
+  .source-icon-wrap.small { width: 20px; height: 20px; border-radius: var(--radius-sm); }
+  :where(.source-icon-wrap) :global(.src-icon) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.source-icon-wrap) :global(.source-icon) { width: 100%; height: 100%; object-fit: cover; }
+  .source-context-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .modal-eyebrow { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
+  .modal-title { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
+  .modal-sub { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+
+  .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+
+  .phase-label-row { padding: var(--sp-3) var(--sp-4) var(--sp-2); flex-shrink: 0; }
+  .phase-label { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-widest); text-transform: uppercase; }
+  .hint { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+
+  .review-header { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+  .review-route { display: flex; align-items: center; gap: var(--sp-2); }
+  .review-source { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+  .review-source-name { font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-medium); }
+  .review-progress-row { display: flex; align-items: center; gap: var(--sp-3); }
+  .review-progress-bar { flex: 1; height: 3px; background: var(--bg-overlay); border-radius: var(--radius-full); overflow: hidden; }
+  .review-progress-fill { height: 100%; background: var(--accent); border-radius: var(--radius-full); transform-origin: left center; transition: transform 0.3s ease; }
+  .review-progress-label { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; flex-shrink: 0; }
+  .done-summary { display: flex; align-items: center; gap: var(--sp-2); }
+  .done-label { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-secondary); letter-spacing: var(--tracking-wide); }
+
+  .entry-list { flex: 1; overflow-y: auto; padding: var(--sp-2); display: flex; flex-direction: column; gap: 1px; }
+  .entry-row { display: flex; align-items: center; gap: var(--sp-3); padding: 7px var(--sp-3); border-radius: var(--radius-md); border: 1px solid transparent; transition: background var(--t-fast); }
+  .entry-row:hover { background: var(--bg-raised); }
+  .entry-migrated { opacity: 0.5; }
+  .entry-failed { border-color: rgba(180,60,60,0.15); background: rgba(180,60,60,0.04); }
+  .entry-cover-wrap { width: 28px; height: 42px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-raised); border: 1px solid var(--border-dim); flex-shrink: 0; }
+  :where(.entry-cover-wrap) :global(.entry-cover) { width: 100%; height: 100%; object-fit: cover; }
+  .entry-info { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
+  .entry-title { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-match { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-sim { background: var(--bg-overlay); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 0 4px; font-size: 9px; flex-shrink: 0; }
+  .entry-no-match { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+  .entry-searching { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+  .entry-done { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--color-success); letter-spacing: var(--tracking-wide); }
+  .entry-fail { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--color-error); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-status { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
+  .entry-cover-match { width: 24px; height: 36px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-raised); border: 1px solid var(--border-dim); flex-shrink: 0; }
+  :where(.entry-cover-match) :global(.entry-match-cover) { width: 100%; height: 100%; object-fit: cover; }
+  .entry-exclude-btn { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: var(--radius-sm); color: var(--text-faint); background: none; border: none; cursor: pointer; transition: color var(--t-base), background var(--t-base); flex-shrink: 0; }
+  .entry-exclude-btn:hover { color: var(--color-error); background: var(--bg-raised); }
+
+  .review-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border-dim); flex-shrink: 0; }
+  .back-btn { font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 6px 10px; border-radius: var(--radius-md); background: none; color: var(--text-muted); border: 1px solid var(--border-dim); cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .back-btn:hover { color: var(--text-secondary); border-color: var(--border-strong); background: var(--bg-raised); }
+  .migrate-btn { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 16px; border-radius: var(--radius-md); background: var(--accent-dim); border: 1px solid var(--accent); color: var(--accent-fg); cursor: pointer; transition: background var(--t-base), border-color var(--t-base); }
+  .migrate-btn:hover:not(:disabled) { background: var(--accent-muted); border-color: var(--accent-bright); }
+  .migrate-btn:disabled { opacity: 0.4; cursor: default; }
+</style>

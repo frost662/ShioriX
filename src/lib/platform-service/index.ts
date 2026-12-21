@@ -1,0 +1,66 @@
+import type {
+  PlatformAdapter, PlatformFeature, 
+} from '#lib/platform-adapters/types.ts'
+
+let adapter: PlatformAdapter | null = null
+
+export function initPlatformService(a: PlatformAdapter): void {
+  adapter = a
+}
+
+function get(): PlatformAdapter {
+  if (!adapter) throw new Error('PlatformService not initialized')
+  return adapter
+}
+
+export const platformService = {
+  get platform()                                            { return get().platform },
+
+  isSupported: (f: PlatformFeature)                        => adapter?.isSupported(f) ?? false,
+  init:        ()                                          => get().init(),
+  destroy:     ()                                          => get().destroy(),
+
+  loadStore:   (key: string)                               => get().loadStore(key),
+  saveStore:   (key: string, value: unknown)               => get().saveStore(key, value),
+
+  storeCredential: (k: string, v: string)                  => get().storeCredential(k, v),
+  getCredential:   (k: string)                             => get().getCredential(k),
+  authenticateBiometric: ()                                => get().authenticateBiometric(),
+
+  readFile:        (path: string)                          => get().readFile(path),
+  writeFile:       (path: string, data: Uint8Array)        => get().writeFile(path, data),
+  pickFolder:      ()                                      => get().pickFolder(),
+  pickFile:        (extensions?: string[])                 => get().pickFile(extensions),
+  importMihonBackupFile: ()                                => get().importMihonBackupFile(),
+  pickExtensionFile: ()                                    => get().pickExtensionFile(),
+  saveAppBackup:   (name: string, bytes: Uint8Array)        => get().saveAppBackup(name, bytes),
+  saveImage:       (name: string, bytes: Uint8Array)        => get().saveImage(name, bytes),
+  autoBackup:      (bytes: Uint8Array)                     => get().autoBackup(bytes),
+  openAppBackup:   ()                                      => get().openAppBackup(),
+  pickImportPaths: (directory: boolean)                    => get().pickImportPaths(directory),
+  checkPathExists: (path: string)                          => get().checkPathExists(path),
+  createDirectory: (path: string)                          => get().createDirectory(path),
+  openPath:        (path: string)                          => get().openPath(path),
+  getDefaultDownloadsPath: ()                              => get().getDefaultDownloadsPath(),
+  getStorageInfo:  (downloadsPath: string)                 => get().getStorageInfo(downloadsPath),
+  getAutoBackupDir:()                                      => get().getAutoBackupDir(),
+  listSystemFonts: ()                                      => get().listSystemFonts(),
+
+  fetchImage:      (url: string, headers: Record<string, string>) => get().fetchImage(url, headers),
+
+  setTitle:         (title: string)                        => get().setTitle(title),
+  minimize:         ()                                     => get().minimize(),
+  maximize:         ()                                     => get().maximize(),
+  close:            ()                                     => get().close(),
+  toggleFullscreen: ()                                     => get().toggleFullscreen(),
+  onFullscreenChange: (cb: (fullscreen: boolean) => void)  => get().onFullscreenChange(cb),
+
+
+  getVersion:        ()                                    => get().getVersion(),
+  openExternal:      (url: string)                         => get().openExternal(url),
+  restartApp:        ()                                    => get().restartApp(),
+  exitApp:           ()                                    => get().exitApp(),
+
+  clearMokuCache:     ()                                   => get().clearMokuCache(),
+
+}
