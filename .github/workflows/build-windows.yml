@@ -2,6 +2,10 @@ name: Build Windows installer
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
 
 permissions:
   contents: read
@@ -22,6 +26,11 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Set the release version
+        if: inputs.version
+        shell: bash
+        run: node scripts/set-version.mjs "${{ inputs.version }}"
+
       - run: pnpm install --frozen-lockfile
 
       - name: Download Tsunagu backend

@@ -1,5 +1,5 @@
 import type {
-  PlatformAdapter, PlatformFeature, 
+  PlatformAdapter, PlatformFeature, UpdateProgress,
 } from '#lib/platform-adapters/types.ts'
 
 let adapter: PlatformAdapter | null = null
@@ -62,5 +62,9 @@ export const platformService = {
   exitApp:           ()                                    => get().exitApp(),
 
   clearAppCache:     ()                                   => get().clearAppCache(),
+
+  checkForAppUpdate: ()                                    => get().checkForAppUpdate(),
+  downloadAppUpdate: ()                                    => get().downloadAppUpdate(),
+  onUpdateProgress:  (cb: (p: UpdateProgress) => void)     => get().onUpdateProgress(cb),
 
 }

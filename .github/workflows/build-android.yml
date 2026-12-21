@@ -2,18 +2,27 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
   push:
     branches: [main]
     paths: ["android-app/**", ".github/workflows/build-android.yml"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - name: Set the release version
+        if: inputs.version
+        shell: bash
+        run: node scripts/set-version.mjs "${{ inputs.version }}"
 
       - uses: actions/setup-java@v4
         with:
@@ -56,14 +65,3 @@ jobs:
           name: ShioriX-android-apk
           path: android-app/android/app/build/outputs/apk/*/*.apk
           if-no-files-found: error
-
-      # A plain .apk link that a phone browser can download directly.
-      - name: Publish to Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          apk=$(find android-app/android/app/build/outputs/apk -name '*.apk' | head -1)
-          cp "$apk" ShioriX.apk
-          kind=$([ "$TASK" = assembleRelease ] && echo "" || echo " (test build)")
-          gh release create "android-$GITHUB_RUN_NUMBER" ShioriX.apk --target "$GITHUB_SHA" \
-            --title "ShioriX for Android, build $GITHUB_RUN_NUMBER$kind" --notes "Download ShioriX.apk and open it on your phone."

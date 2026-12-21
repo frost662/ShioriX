@@ -126,6 +126,9 @@ export class WebAdapter implements PlatformAdapter {
   async openExternal(url: string): Promise<void> {
     window.open(url, '_blank', 'noopener,noreferrer')
   }
+  async checkForAppUpdate(): Promise<null> { return null }
+  async downloadAppUpdate(): Promise<void> {}
+  async onUpdateProgress(): Promise<() => void> { return () => {} }
   async restartApp(): Promise<void> { location.reload() }
   async exitApp(): Promise<void> {}
 

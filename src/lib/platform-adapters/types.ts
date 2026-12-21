@@ -2,6 +2,7 @@ export type PlatformFeature =
   | 'biometric-auth'
   | 'native-window'
   | 'filesystem'
+  | 'app-updates'
 
 export type Platform = 'tauri' | 'web'
 
@@ -10,6 +11,17 @@ export interface StorageInfo {
   total_bytes: number
   free_bytes:  number
   path:        string
+}
+
+export interface AppUpdate {
+  version: string
+  notes:   string
+  url:     string
+}
+
+export interface UpdateProgress {
+  downloaded: number
+  total:      number
 }
 
 export interface PlatformAdapter {
@@ -62,5 +74,10 @@ export interface PlatformAdapter {
   exitApp():                     Promise<void>
 
   clearAppCache(): Promise<void>
+
+  // Null when this is already the newest release.
+  checkForAppUpdate():                               Promise<AppUpdate | null>
+  downloadAppUpdate():                               Promise<void>
+  onUpdateProgress(cb: (p: UpdateProgress) => void): Promise<() => void>
 
 }

@@ -7,7 +7,7 @@ import { fetch as tauriFetch }                             from '@tauri-apps/plu
 import { open as openUrl }                                 from '@tauri-apps/plugin-shell'
 import { getVersion }                                      from '@tauri-apps/api/app'
 import type {
-  PlatformAdapter, PlatformFeature, Platform,
+  PlatformAdapter, PlatformFeature, Platform, AppUpdate, UpdateProgress,
   StorageInfo, 
 } from '#lib/platform-adapters/types.ts'
 
@@ -25,6 +25,8 @@ export class TauriAdapter implements PlatformAdapter {
     const supported: PlatformFeature[] = [
       'biometric-auth',
       'native-window', 'filesystem',
+      // The release pipeline only builds a Windows installer.
+      ...(navigator.userAgent.includes('Windows') ? ['app-updates' as const] : []),
     ]
     return supported.includes(feature)
   }
@@ -218,6 +220,18 @@ export class TauriAdapter implements PlatformAdapter {
 
   async openExternal(url: string): Promise<void> {
     await openUrl(url)
+  }
+
+  async checkForAppUpdate(): Promise<AppUpdate | null> {
+    return invoke<AppUpdate | null>('check_update')
+  }
+
+  async downloadAppUpdate(): Promise<void> {
+    await invoke('download_update')
+  }
+
+  async onUpdateProgress(cb: (p: UpdateProgress) => void): Promise<() => void> {
+    return listen<UpdateProgress>('update-progress', e => cb(e.payload))
   }
 
   async restartApp(): Promise<void> {

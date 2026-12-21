@@ -497,7 +497,6 @@
       "windowsHelloDesc": "Use Windows Hello instead of typing the PIN."
     },
     "about": {
-      "requestTimedOut": "Request timed out after 10s",
       "tagline": "A manga reader frontend for Tsunagu.",
       "builtWith": "Built with Tauri + Svelte.",
       "versionTitle": "Version",
@@ -505,23 +504,14 @@
       "platform": "Platform",
       "onLatest": "You're on the latest version.",
       "downloadingTag": "Downloading {{tag}}…",
-      "downloadingUpdate": "Downloading update…",
-      "launchingInstaller": "Launching installer for {{tag}}…",
       "downloadedRestart": "{{tag}} downloaded. Restart to install.",
       "restartNow": "Restart now",
-      "dismiss": "Dismiss",
       "serverTitle": "Server",
       "version": "Version",
       "built": "Built",
-      "releasesTitle": "Releases",
-      "fetchingReleases": "Fetching releases…",
-      "noReleases": "No releases found.",
-      "installedBadge": "installed",
-      "hideChangelog": "Hide",
-      "changelog": "Changelog",
-      "downloading": "Downloading…",
-      "openOnGitHub": "Open on GitHub",
-      "linksTitle": "Links"
+      "checkForUpdates": "Check for updates",
+      "installFromAbout": "Install it from Settings, About.",
+      "updateAvailable": "ShioriX {tag} is available"
     },
     "devtools": {
       "secondsAgo": "{{n}}s ago",

@@ -5,10 +5,10 @@
 	import { page } from '$app/state'
 	import { appState, app, type AppStatus } from '#lib/state/app.svelte.ts'
 	import { boot, registerPlatformAdapter, initApp, startProbe, retryBoot, bypassBoot, subscribeBackend, openBackendDataDir, maybeStartBackend, setServerUrl, submitLogin } from '#lib/state/boot.svelte.ts'
-	import { notifications } from '#lib/state/notifications.svelte.ts'
+	import { notifications, addToast } from '#lib/state/notifications.svelte.ts'
 	import { settingsState, loadStoredSettings, updateSettings } from '#lib/state/settings.svelte.ts'
 	import { applyTheme, mountSystemThemeSync } from '#lib/core/theme.ts'
-	import { setLocale } from '#lib/i18n/index.svelte.ts'
+	import { setLocale, t } from '#lib/i18n/index.svelte.ts'
 	import { platformService } from '#lib/platform-service/index.ts'
 	import SplashScreen from '#lib/components/chrome/SplashScreen.svelte'
 	import Onboarding from '#lib/components/onboarding/Onboarding.svelte'
@@ -149,6 +149,12 @@
 	const strippedLayout = $derived(isMediaRoute && !readerContainerized)
 	const showTitleBar = $derived(isTauri && (settingsState.settings.windowControls ?? true))
 
+	// Silent when offline or already up to date.
+	async function announceUpdate() {
+		const update = await platformService.checkForAppUpdate().catch(() => null)
+		if (update) addToast({ kind: 'info', title: t('settings.about.updateAvailable', { tag: update.version }), body: t('settings.about.installFromAbout') })
+	}
+
 	onMount(() => {
 		async function init() {
 			try {
@@ -170,6 +176,7 @@
 				polling = true
 				pollLoop()
 				whenIdle(() => { void loadMediaPreview(); void loadSettingsPanel() })
+				if (platformService.isSupported('app-updates')) void announceUpdate()
 			} catch (e) {
 				appState.error = errorMessage(e)
 				appState.status = 'error'

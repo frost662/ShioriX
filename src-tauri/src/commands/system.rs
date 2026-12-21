@@ -51,6 +51,22 @@ pub fn get_platform_ui_scale(window: tauri::Window) -> f64 {
 pub async fn restart_app(app: tauri::AppHandle) -> Result<(), String> {
     // process::restart skips RunEvent::Exit, which would leave the bundled server running.
     crate::backend::stop(&app.state::<crate::backend::Backend>()).await;
+    #[cfg(target_os = "windows")]
+    {
+        let installer = crate::commands::updater::PENDING_INSTALLER
+            .lock()
+            .map_err(|e| e.to_string())?
+            .take();
+        if let Some(installer) = installer {
+            use std::os::windows::process::CommandExt;
+            std::process::Command::new(&installer)
+                .creation_flags(0x0800_0000)
+                .spawn()
+                .map_err(|e| e.to_string())?;
+            app.exit(0);
+            return Ok(());
+        }
+    }
     app.request_restart();
     Ok(())
 }

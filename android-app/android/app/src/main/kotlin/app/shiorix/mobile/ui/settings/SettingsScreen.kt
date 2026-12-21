@@ -1,5 +1,6 @@
 package app.shiorix.mobile.ui.settings
 
+import app.shiorix.mobile.update.AppUpdater
 import app.shiorix.mobile.ui.components.pressable
 import android.content.Intent
 import android.net.Uri
@@ -148,6 +149,7 @@ private fun SettingsRoot(onOpen: (Page) -> Unit, onOpenExtensions: () -> Unit) {
     }
 
     SettingsPage("Settings") {
+            item { UpdateAvailableRow { onOpen(Page.About) } }
             item { CrashReportRow() }
             item { CurrentThemeCard { onOpen(Page.Appearance) } }
             item {
@@ -190,7 +192,8 @@ private fun SettingsRoot(onOpen: (Page) -> Unit, onOpenExtensions: () -> Unit) {
             }
             item {
                 SettingsGroup {
-                    SettingsRow("About ShioriX", icon = R.drawable.ph_info_light, value = BuildConfig.VERSION_NAME, chevron = true) { onOpen(Page.About) }
+                    val update by AppUpdater.available.collectAsState()
+                    SettingsRow("About ShioriX", icon = R.drawable.ph_info_light, value = if (update != null) "Update available" else BuildConfig.VERSION_NAME, chevron = true) { onOpen(Page.About) }
                 }
             }
     }
@@ -515,6 +518,7 @@ private fun AboutPage(onBack: () -> Unit) {
                     Text("Manga, novels and anime, with Tsunagu running on-device", style = ShioriText.meta, color = colors.textFaint, modifier = Modifier.padding(top = ShioriSpacing.Sp2))
                 }
             }
+            updatesGroup()
     }
 }
 

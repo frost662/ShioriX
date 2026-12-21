@@ -38,6 +38,7 @@ import coil.disk.DiskCache
 import app.shiorix.mobile.backend.CoverHeaders
 import app.shiorix.mobile.core.CrashReports
 import app.shiorix.mobile.core.NotificationPermission
+import app.shiorix.mobile.update.AppUpdater
 import app.shiorix.mobile.core.SyncNsd
 import app.shiorix.mobile.ui.components.ShioriToast
 import app.shiorix.mobile.core.Core
@@ -178,6 +179,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { CoreLibrary(this@MainActivity).flushPendingProgress() }.onFailure { Log.w("MainActivity", "sending queued progress failed", it) }
                 runCatching { MediaCache(this@MainActivity).syncLibrary() }.onFailure { Log.w("MainActivity", "library metadata sync failed", it) }
                 runCatching { TrackSync(this@MainActivity).syncLibrary() }.onFailure { Log.w("MainActivity", "tracker sync failed", it) }
+                AppUpdater.checkQuietly(this@MainActivity)
             } else {
                 // Titles move by resolving them through their sources, so the move waits; Library says so.
                 CoreMigration.noteOffline(this@MainActivity)

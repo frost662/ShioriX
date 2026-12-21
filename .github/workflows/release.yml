@@ -1,0 +1,70 @@
+# Publishes the release that both apps look for when they check for updates.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version number, higher than the last one (like 1.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Check the version and signing key
+        env:
+          VERSION: ${{ inputs.version }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || fail "Version must look like 1.2.0"
+          [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] || fail "Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets first, or Android could never update"
+          latest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          if [ -n "$latest" ]; then
+            [ "v$VERSION" != "$latest" ] && [ "$(printf '%s\n' "$latest" "v$VERSION" | sort -V | tail -1)" = "v$VERSION" ] \
+              || fail "Version must be higher than $latest"
+          fi
+
+  windows:
+    needs: check
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      version: ${{ inputs.version }}
+
+  android:
+    needs: check
+    uses: ./.github/workflows/build-android.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
+
+  publish:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: built }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          exe=$(find built -name '*-setup.exe' | head -1)
+          apk=$(find built -name '*.apk' | head -1)
+          [ -n "$exe" ] && [ -n "$apk" ] || { echo "::error::A build file is missing"; exit 1; }
+          cp "$apk" ShioriX.apk
+          gh release create "v$VERSION" "$exe" ShioriX.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "ShioriX $VERSION" --latest \
+            --notes "Windows: run the setup .exe. Android: open ShioriX.apk."

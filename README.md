@@ -3,6 +3,18 @@
 A manga, novel and anime reader for Windows.
 The installer bundles the Tsunagu 0.9.0 backend.
 
+## Publish an update
+
+The apps look for new versions only in this repository's **Releases**.
+
+1. Add the two signing secrets (see Android below). This is needed once.
+2. Open **Actions**, choose **Release**, then **Run workflow**, and enter a version higher than the last one (start with `1.2.0`).
+3. It builds both apps and publishes `vX.Y.Z` with the Windows installer and `ShioriX.apk`.
+
+Installed apps then offer the update on the next launch (Android checks at most twice a day; **Settings > About** checks on demand).
+Test builds from the other two workflows are never offered as updates.
+The first version with this updater has to be installed by hand.
+
 ## Build the installer on GitHub (nothing to install)
 
 1. Create a new repository on GitHub and upload everything in this folder, including `.github`.

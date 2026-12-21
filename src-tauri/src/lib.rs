@@ -92,6 +92,8 @@ pub fn run() {
             commands::storage::create_directory,
             commands::storage::copy_into_library,
             commands::system::get_platform_ui_scale,
+            commands::updater::check_update,
+            commands::updater::download_update,
             commands::system::restart_app,
             commands::system::exit_app,
             commands::system::clear_app_cache,
