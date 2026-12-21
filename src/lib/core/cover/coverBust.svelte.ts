@@ -1,4 +1,4 @@
-const LS_KEY = 'moku.coverBust'
+const LS_KEY = 'shiorix.coverBust'
 // Old entries can go: the server sends covers with a one-day cache, so a stale copy doesn't outlive that.
 const MAX_KEPT = 500
 

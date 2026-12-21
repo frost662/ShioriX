@@ -1,4 +1,4 @@
-const LS_KEY = "moku.animePrefs";
+const LS_KEY = "shiorix.animePrefs";
 
 interface AnimePrefs {
   muted: boolean;

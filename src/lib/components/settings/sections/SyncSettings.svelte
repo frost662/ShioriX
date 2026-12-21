@@ -1,6 +1,5 @@
 <script lang="ts">
   import { ArrowsClockwise, QrCode } from 'phosphor-svelte'
-  import { renderSVG } from 'uqr'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { SyncStatus, SyncNearbyDevice, SyncPairPreview } from '#lib/server-adapters/tsunagu/sync.ts'
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
@@ -13,7 +12,6 @@
   import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
 
   const NAME_MAX = 40
-  const NIXOS_FIREWALL = 'programs.moku.openFirewall = true;'
 
   let status      = $state<SyncStatus | null>(null)
   let loadError   = $state('')
@@ -48,14 +46,6 @@
   const codeLeft = $derived(code ? Math.max(0, Math.round((code.expiresAt - now) / 1000)) : 0)
   const expired  = $derived(!!code && codeLeft === 0)
 
-  // Carries everything a scanning phone needs to pair without discovery.
-  const pairLink = $derived.by(() => {
-    if (!code || !status?.name || !status.addresses.length) return ''
-    const q = new URLSearchParams({ v: '1', node: status.node, name: status.name, code: code.code })
-    for (const a of status.addresses) q.append('addr', a)
-    return `moku://pair?${q}`
-  })
-  const qrSvg = $derived(pairLink ? renderSVG(pairLink, { ecc: 'M', border: 2, whiteColor: '#fff', blackColor: '#000' }) : '')
 
   async function load() {
     try {
@@ -265,8 +255,6 @@
         <button class="s-btn s-btn-accent" onclick={allowFirewall} disabled={allowing}>
           {allowing ? t('settings.sync.firewallAllowing') : t('settings.sync.firewallAllow')}
         </button>
-      {:else if status.firewall.nixos}
-        <span>{t('settings.sync.firewallNixos')} <code>{NIXOS_FIREWALL}</code></span>
       {:else}
         <span>{t('settings.sync.firewallManual', { port: status.syncPort ?? 6008 })}</span>
       {/if}
@@ -491,15 +479,10 @@
         <CloseButton onclick={closeCode} />
       </header>
       <div class="sy-dialog-body" class:dim={expired}>
-        {#if qrSvg}
-          <div class="sy-qr" aria-label={t('settings.sync.qrLabel')}>{@html qrSvg}</div>
-        {/if}
         <span class="sy-code" aria-label={t('settings.sync.pairingCode')}>{groupCode(code.code)}</span>
         <span class="s-desc sy-center">
           {#if expired}
             {t('settings.sync.codeExpired')}
-          {:else if qrSvg}
-            {t('settings.sync.codeHintQr', { time: clock(codeLeft) })}
           {:else}
             {t('settings.sync.codeHint', { time: clock(codeLeft) })}
           {/if}
@@ -539,10 +522,8 @@
   }
   .sy-dialog-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
   .sy-dialog-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-5); }
-  .sy-dialog-body.dim .sy-qr, .sy-dialog-body.dim .sy-code { opacity: 0.25; }
+  .sy-dialog-body.dim .sy-code { opacity: 0.25; }
   .sy-dialog-foot { display: flex; justify-content: center; padding: 0 var(--sp-5) var(--sp-5); }
-  .sy-qr { width: 200px; height: 200px; padding: 6px; background: #fff; border-radius: var(--radius-lg); }
-  .sy-qr :global(svg) { display: block; width: 100%; height: 100%; }
   .sy-center { text-align: center; }
   @keyframes sy-pop { from { transform: scale(0.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
   @media (prefers-reduced-motion: reduce) { .sy-dialog { animation: none; } }

@@ -442,7 +442,7 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px;
   }
   .rp-desc {
-    font-family: var(--font-ui); font-size: 10px; color: var(--text-faint);
+    font-family: var(--font-ui); font-size: calc(10px * var(--text-scale, 1)); color: var(--text-faint);
     letter-spacing: var(--tracking-wide);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px;
   }

@@ -13,7 +13,7 @@ export function applyTheme(themeId: string, customThemes: CustomTheme[] = []) {
       .join('\n')
     if (!themeStyleEl) {
       themeStyleEl = document.createElement('style')
-      themeStyleEl.id = 'moku-custom-theme'
+      themeStyleEl.id = 'shiorix-custom-theme'
       document.head.appendChild(themeStyleEl)
     }
     themeStyleEl.textContent = `:root {\n${vars}\n}`

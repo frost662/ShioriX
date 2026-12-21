@@ -152,7 +152,7 @@
   .entry-already { opacity: 0.65; }
   .entry-failed { border-color: rgba(180,60,60,0.15); background: rgba(180,60,60,0.04); }
   .entry-match { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .entry-sim { background: var(--bg-overlay); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 0 4px; font-size: 9px; flex-shrink: 0; }
+  .entry-sim { background: var(--bg-overlay); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 0 4px; font-size: calc(9px * var(--text-scale, 1)); flex-shrink: 0; }
   .entry-prog { flex-shrink: 0; }
   .entry-status { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
   .entry-cover-match { width: 24px; height: 36px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-raised); border: 1px solid var(--border-dim); flex-shrink: 0; }

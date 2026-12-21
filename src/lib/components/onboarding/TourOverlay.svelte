@@ -198,7 +198,7 @@
   }
 
   .tooltip-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-2); }
-  .step-count   { font-family: var(--font-ui); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-faint); }
+  .step-count   { font-family: var(--font-ui); font-size: calc(10px * var(--text-scale, 1)); letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-faint); }
   .skip         { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); background: none; border: none; cursor: pointer; padding: 0; transition: color var(--t-base); }
   .skip:hover   { color: var(--text-muted); }
 

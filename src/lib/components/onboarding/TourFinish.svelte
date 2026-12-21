@@ -106,7 +106,7 @@
   .card { pointer-events:auto; width:min(320px, calc(100vw - 48px)); background:var(--bg-surface); border:1px solid var(--border-base); border-radius:var(--radius-xl); padding:var(--sp-6) var(--sp-5); display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); box-shadow:0 32px 80px rgba(0,0,0,0.75); text-align:center; animation:cardIn 0.38s cubic-bezier(0.22,1,0.36,1) 0.06s both; }
 
   .logo  { width:56px; height:56px; border-radius:14px; display:block; }
-  .title { font-family:var(--font-ui); font-size:11px; font-weight:500; letter-spacing:0.26em; text-transform:uppercase; color:var(--text-secondary); margin:-6px 0 0; user-select:none; }
+  .title { font-family:var(--font-ui); font-size:calc(11px * var(--text-scale, 1)); font-weight:500; letter-spacing:0.26em; text-transform:uppercase; color:var(--text-secondary); margin:-6px 0 0; user-select:none; }
   .body  { font-family:var(--font-ui); font-size:var(--text-sm); color:var(--text-faint); margin:0; }
 
 

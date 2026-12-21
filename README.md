@@ -1,7 +1,7 @@
 # ShioriX
 
-A manga, novel and anime reader for Windows, based on [Moku](https://github.com/moku-project/Moku) 0.16.0.
-It uses the [Tsunagu](https://github.com/moku-project/Tsunagu) 0.9.0 backend, bundled into the installer.
+A manga, novel and anime reader for Windows.
+The installer bundles the Tsunagu 0.9.0 backend.
 
 ## Build the installer on GitHub (nothing to install)
 
@@ -24,4 +24,4 @@ Then run `pnpm install` and `pnpm tauri build`.
 
 ## License
 
-Apache 2.0, see `LICENSE`. Changes from Moku are listed in `CHANGES.md`.
+Apache 2.0, see `LICENSE` and `NOTICE`.

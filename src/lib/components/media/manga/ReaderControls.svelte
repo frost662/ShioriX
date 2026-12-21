@@ -589,7 +589,7 @@
   .ch-pick-wrap { position: relative; min-width: 0; display: flex; align-items: center; overflow: visible; }
   .bar-left .ch-pick-wrap, .bar-right .ch-pick-wrap { justify-content: center; }
 
-  .ch-info-btn { font-size: 15px; line-height: 1; color: var(--text-faint); }
+  .ch-info-btn { font-size: calc(15px * var(--text-scale, 1)); line-height: 1; color: var(--text-faint); }
 
   .ch-page-sep { color: var(--border-strong); }
   .ch-page-display {
@@ -667,7 +667,7 @@
   }
   .bar-left .zoom-pct-btn, .bar-right .zoom-pct-btn {
     height: 22px; min-width: unset; width: 26px;
-    writing-mode: vertical-rl; font-size: 9px;
+    writing-mode: vertical-rl; font-size: calc(9px * var(--text-scale, 1));
     rotate: 270deg;
     border-left: none; border-right: none;
     border-top: 1px solid var(--border-dim);

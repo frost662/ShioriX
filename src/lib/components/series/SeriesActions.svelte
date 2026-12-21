@@ -594,7 +594,7 @@
   .dl-range-back {
     display: flex; align-items: center; justify-content: center;
     width: 20px; height: 20px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-dim); background: none; color: var(--text-faint); font-size: 14px; cursor: pointer;
+    border: 1px solid var(--border-dim); background: none; color: var(--text-faint); font-size: calc(14px * var(--text-scale, 1)); cursor: pointer;
   }
   .dl-range-back:hover { color: var(--text-muted); background: var(--bg-overlay); }
   .dl-range-input {

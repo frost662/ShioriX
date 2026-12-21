@@ -278,7 +278,7 @@
   .session-count {
     position: absolute; bottom: -4px; right: -6px;
     background: var(--accent-muted); border: 1px solid var(--accent-dim); color: var(--accent-fg);
-    font-family: var(--font-ui); font-size: 8px; font-weight: 700;
+    font-family: var(--font-ui); font-size: calc(8px * var(--text-scale, 1)); font-weight: 700;
     padding: 1px 3px; border-radius: var(--radius-sm); line-height: 1.3;
     pointer-events: none; letter-spacing: 0.02em;
   }

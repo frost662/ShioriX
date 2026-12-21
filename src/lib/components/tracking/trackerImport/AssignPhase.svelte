@@ -241,7 +241,7 @@
   .assign-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
   .assign-table th {
     position: sticky; top: 0; z-index: 1; background: var(--bg-base);
-    font-family: var(--font-ui); font-size: 10px; letter-spacing: var(--tracking-widest); text-transform: uppercase;
+    font-family: var(--font-ui); font-size: calc(10px * var(--text-scale, 1)); letter-spacing: var(--tracking-widest); text-transform: uppercase;
     color: var(--text-faint); font-weight: var(--weight-medium); text-align: left;
     padding: 8px var(--sp-3); border-bottom: 1px solid var(--border-dim);
   }

@@ -132,7 +132,7 @@ export function phosphorWeights(srcDir: string): Plugin {
   let saved = 0
 
   return {
-    name: 'moku:phosphor-weights',
+    name: 'shiorix:phosphor-weights',
     apply: 'build',
     enforce: 'pre',
     buildStart() {

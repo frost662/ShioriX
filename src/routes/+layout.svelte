@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { applyInterface } from '#lib/core/interface.ts'
 	import { onMount } from 'svelte'
 	import { errorMessage } from '#lib/core/util.ts'
 	import { page } from '$app/state'
@@ -197,6 +198,15 @@
 
 	$effect(() => {
 		applyTheme(settingsState.settings.theme ?? 'sakura', settingsState.settings.customThemes ?? [])
+	})
+
+	$effect(() => {
+		applyInterface({
+			textScale: settingsState.settings.textScale ?? 1,
+			cornerScale: settingsState.settings.cornerScale ?? 1,
+			uiFont: settingsState.settings.uiFont ?? '',
+			accentColor: settingsState.settings.accentColor ?? '',
+		})
 	})
 
 	$effect(() => {

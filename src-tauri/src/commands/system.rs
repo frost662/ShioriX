@@ -131,7 +131,7 @@ fn wait_until_deletable(path: &std::path::Path, timeout_secs: u64) -> bool {
 }
 
 #[tauri::command]
-pub async fn clear_moku_cache(app: tauri::AppHandle) -> Result<(), String> {
+pub async fn clear_app_cache(app: tauri::AppHandle) -> Result<(), String> {
     let window = app.get_webview_window("main").ok_or("no main window")?;
 
     let (tx, rx) = tokio::sync::oneshot::channel::<Result<(), String>>();

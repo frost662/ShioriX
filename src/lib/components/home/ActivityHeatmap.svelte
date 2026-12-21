@@ -26,7 +26,7 @@
       : t('home.heatmap.tipCount', { count: cell.count, date: fmtDate(cell.dateStr) })
     if (!tipEl) {
       tipEl = document.createElement('div')
-      tipEl.className = 'moku-heatmap-tip'
+      tipEl.className = 'shiorix-heatmap-tip'
       document.body.appendChild(tipEl)
     }
     tipEl.textContent = label
@@ -174,14 +174,14 @@
     gap: 3px; overflow: hidden;
   }
   .month-label {
-    font-family: var(--font-ui); font-size: 9px; color: var(--text-faint);
+    font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1)); color: var(--text-faint);
     letter-spacing: var(--tracking-wide); padding-left: 1px; white-space: nowrap; overflow: hidden;
   }
 
   .grid-row { display: flex; gap: 4px; align-items: flex-start; flex-shrink: 0; }
   .day-labels { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; width: 28px; }
   .day-label {
-    font-family: var(--font-ui); font-size: 8px; color: var(--text-faint);
+    font-family: var(--font-ui); font-size: calc(8px * var(--text-scale, 1)); color: var(--text-faint);
     letter-spacing: var(--tracking-wide); height: var(--cell); line-height: var(--cell); text-align: right;
   }
 
@@ -209,9 +209,9 @@
 
   .legend { display: flex; align-items: center; gap: 3px; justify-content: flex-end; flex-shrink: 0; padding-top: 2px; }
   .legend-cell { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
-  .legend-label { font-family: var(--font-ui); font-size: 9px; color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+  .legend-label { font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1)); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
 
-  :global(.moku-heatmap-tip) {
+  :global(.shiorix-heatmap-tip) {
     position: fixed; transform: translate(-50%, -100%);
     background: var(--bg-overlay); border: 1px solid var(--border-base);
     border-radius: var(--radius-sm); padding: 4px 8px;

@@ -228,8 +228,8 @@ export class TauriAdapter implements PlatformAdapter {
     await invoke('exit_app')
   }
 
-  async clearMokuCache(): Promise<void> {
-    await invoke('clear_moku_cache')
+  async clearAppCache(): Promise<void> {
+    await invoke('clear_app_cache')
   }
 
 }

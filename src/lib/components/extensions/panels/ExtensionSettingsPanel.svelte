@@ -397,7 +397,7 @@
   }
   .src-dim { color: var(--text-faint); font-weight: normal; }
   .src-lang {
-    font-family: var(--font-ui); font-size: 10px; letter-spacing: var(--tracking-wide);
+    font-family: var(--font-ui); font-size: calc(10px * var(--text-scale, 1)); letter-spacing: var(--tracking-wide);
     color: var(--text-faint); background: var(--bg-overlay);
     border: 1px solid var(--border-dim); border-radius: var(--radius-sm);
     padding: 1px 5px; flex-shrink: 0;

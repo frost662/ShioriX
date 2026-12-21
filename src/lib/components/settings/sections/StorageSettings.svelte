@@ -42,7 +42,7 @@
     { key: 'all-cache',       label: 'settings.storage.resetAllCache',      desc: 'settings.storage.resetAllCacheDesc', state: 'idle', error: null, confirm: false },
     { key: 'reading-history', label: 'settings.storage.resetHistory', desc: 'settings.storage.resetHistoryDesc',                                                  state: 'idle', error: null, confirm: true  },
     { key: 'reading-stats',   label: 'settings.storage.resetStats',   desc: 'settings.storage.resetStatsDesc',                         state: 'idle', error: null, confirm: true  },
-    { key: 'moku-settings',   label: 'settings.storage.resetSettings',   desc: 'settings.storage.resetSettingsDesc',                                                       state: 'idle', error: null, confirm: true  },
+    { key: 'app-settings',   label: 'settings.storage.resetSettings',   desc: 'settings.storage.resetSettingsDesc',                                                       state: 'idle', error: null, confirm: true  },
   ])
 
   let confirming = $state<string | null>(null)
@@ -55,7 +55,7 @@
     clearBlobCache()
     queryCache.clearAll()
     await Promise.all([
-      platformService.clearMokuCache(),
+      platformService.clearAppCache(),
       tsunagu.clearImageCache(),
     ])
   }
@@ -74,7 +74,7 @@
         case 'reading-stats':
           await historyState.resetStats()
           break
-        case 'moku-settings':
+        case 'app-settings':
           localStorage.clear()
           await replaceStoredSettings({ settings: DEFAULT_SETTINGS, storeVersion: 2 })
           patchReset(key, { state: 'done' })
@@ -485,7 +485,7 @@
   async function handleImportAppData() {
     appDataImporting = true; appDataError = null; appDataMsg = null
     try {
-      // On success Moku restarts, so the button stays busy until it does.
+      // On success ShioriX restarts, so the button stays busy until it does.
       if (!await importAppData()) appDataImporting = false
     } catch (e) {
       appDataError = errorMessage(e)

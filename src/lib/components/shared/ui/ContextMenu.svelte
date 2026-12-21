@@ -226,7 +226,7 @@
   .icon { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex-shrink: 0; color: var(--text-faint); border-radius: var(--radius-sm); }
   .icon-danger { color: var(--color-error); opacity: 0.7; }
   .label { flex: 1; line-height: 1.3; }
-  .sub-arrow { font-size: 14px; color: var(--text-faint); line-height: 1; margin-left: auto; padding-left: var(--sp-1); }
+  .sub-arrow { font-size: calc(14px * var(--text-scale, 1)); color: var(--text-faint); line-height: 1; margin-left: auto; padding-left: var(--sp-1); }
   .sep { height: 1px; background: var(--border-dim); margin: 3px var(--sp-1); }
 
 </style>

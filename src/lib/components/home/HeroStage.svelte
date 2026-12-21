@@ -317,7 +317,7 @@
   .hero-tags { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
   .hero-tag {
     display: inline-flex; align-items: center; gap: 5px;
-    font-family: var(--font-ui); font-size: 9px;
+    font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1));
     letter-spacing: var(--tracking-wide); text-transform: uppercase;
     padding: 3px 8px; border-radius: var(--radius-sm);
     background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6);
@@ -401,7 +401,7 @@
   .hero-dot.pinned { background: rgba(168,132,232,0.5); }
   .hero-dot.pinned.active { background: #c4a8f0; }
   .hero-counter {
-    font-family: var(--font-ui); font-size: 10px;
+    font-family: var(--font-ui); font-size: calc(10px * var(--text-scale, 1));
     color: rgba(255,255,255,0.28); letter-spacing: var(--tracking-wide); margin-left: auto;
   }
 
@@ -441,7 +441,7 @@
   .ch-name { font-size: var(--text-xs); color: rgba(255,255,255,0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chapter-row-read .ch-name { color: rgba(255,255,255,0.32); }
   .chapter-row-current .ch-name { color: #fff; font-weight: var(--weight-medium); }
-  .ch-meta { font-family: var(--font-ui); font-size: 9px; color: rgba(255,255,255,0.26); letter-spacing: var(--tracking-wide); }
+  .ch-meta { font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1)); color: rgba(255,255,255,0.26); letter-spacing: var(--tracking-wide); }
   .ch-read { color: rgba(255,255,255,0.18); }
   :where(.chapter-row) :global(.ch-play-icon) { color: var(--accent-fg); flex-shrink: 0; }
 

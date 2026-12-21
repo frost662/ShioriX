@@ -144,7 +144,7 @@ export async function submitLogin(password: string): Promise<void> {
 
 let connectedTo: string | null = null
 
-// Moku only shows what the connected server has, so switching servers drops everything from the last one.
+// ShioriX only shows what the connected server has, so switching servers drops everything from the last one.
 async function onServerConnected() {
 	const url = appState.serverUrl
 	const switched = connectedTo !== null && connectedTo !== url
@@ -177,7 +177,7 @@ function handleProbeSuccess(gen: number) {
 	boot.serverProbeOk = true
 	resetUnauthorized()
 	appState.status = pinLockEnabled() ? 'locked' : 'ready'
-	onServerConnected().catch(e => console.warn('[moku] connect:', e))
+	onServerConnected().catch(e => console.warn('[shiorix] connect:', e))
 	import('#lib/state/automation.svelte.ts').then(m => m.onServerConnected()).catch(() => {})
 	tsunagu.rescanLocalMedia()
 		.then(found => { if (found.length) import('#lib/state/library.svelte.ts').then(m => m.loadLibrary(true)) })

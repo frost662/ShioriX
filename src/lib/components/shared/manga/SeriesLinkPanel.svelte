@@ -262,7 +262,7 @@
   .list::-webkit-scrollbar { display: none; }
   .section-label {
     display: flex; align-items: center; gap: var(--sp-1);
-    font-family: var(--font-ui); font-size: 9px;
+    font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1));
     color: var(--text-faint); letter-spacing: var(--tracking-wider);
     text-transform: uppercase;
     padding: var(--sp-3) var(--sp-3) var(--sp-1);

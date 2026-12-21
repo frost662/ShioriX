@@ -2106,31 +2106,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "moku"
-version = "1.0.0"
-dependencies = [
- "dirs 7.0.0",
- "font-kit",
- "nix 0.32.0",
- "serde",
- "serde_json",
- "sysinfo",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-fs",
- "tauri-plugin-http",
- "tauri-plugin-os",
- "tauri-plugin-process",
- "tauri-plugin-shell",
- "tokio",
- "walkdir",
- "webkit2gtk",
- "webview2-com",
- "windows 0.101.0",
-]
-
-[[package]]
 name = "muda"
 version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3412,6 +3387,31 @@ checksum = "607549934f6cc26b89cfecfdc46fa90f1e5d1536a68349b0c3a4f9d1c0d37959"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "shiorix"
+version = "1.1.0"
+dependencies = [
+ "dirs 7.0.0",
+ "font-kit",
+ "nix 0.32.0",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-http",
+ "tauri-plugin-os",
+ "tauri-plugin-process",
+ "tauri-plugin-shell",
+ "tokio",
+ "walkdir",
+ "webkit2gtk",
+ "webview2-com",
+ "windows 0.101.0",
 ]
 
 [[package]]

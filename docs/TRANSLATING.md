@@ -1,4 +1,4 @@
-# Translating Moku
+# Translating ShioriX
 
 Interface strings live in `src/lib/i18n/locales/` in i18next JSON v4 format (Weblate: "i18next JSON file v4"). `en.json` is the source of truth.
 
@@ -12,7 +12,7 @@ You don't have to translate everything at once. Any key missing from your file f
 
 ## Plurals
 
-Keys ending in `_one`, `_other` (and `_zero`, `_two`, `_few`, `_many` where your language needs them) are plural forms. Moku picks one with `Intl.PluralRules`, so add whichever forms your language uses:
+Keys ending in `_one`, `_other` (and `_zero`, `_two`, `_few`, `_many` where your language needs them) are plural forms. ShioriX picks one with `Intl.PluralRules`, so add whichever forms your language uses:
 
 ```json
 "minutes_one": "{{count}} minuto",

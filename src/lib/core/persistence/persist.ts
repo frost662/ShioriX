@@ -62,31 +62,9 @@ function migrateSessions(data: Record<string, unknown>, fromVersion: number): Om
   }
 }
 
-function evacuateLocalStorage(key: string): unknown | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    localStorage.removeItem(key)
-    return parsed
-  } catch {
-    return null
-  }
-}
-
 export async function loadSettings(): Promise<PersistedSettings> {
   const raw  = await platformService.loadStore('settings')
   const data = (raw ?? {}) as Record<string, unknown>
-
-  if (!data.settings) {
-    const legacy = evacuateLocalStorage('moku_settings')
-    if (legacy) {
-      const result: PersistedSettings = { storeVersion: STORE_VERSION, settings: legacy }
-      await saveSettings(result)
-      return result
-    }
-  }
 
   return {
     storeVersion: (data.storeVersion as number) ?? STORE_VERSION,
@@ -102,15 +80,6 @@ export async function loadLibrary(): Promise<PersistedLibrary> {
   const raw     = await platformService.loadStore('library')
   const data    = (raw ?? {}) as Record<string, unknown>
   const version = libraryVersion(data)
-
-  if (!data.sessions && !data.history) {
-    const legacy = evacuateLocalStorage('moku-store')
-    if (legacy) {
-      const migrated = migrateLibrary(legacy, 1)
-      await saveLibrary(migrated)
-      return migrated
-    }
-  }
 
   const lib = migrateLibrary(raw, version)
   // Write the seeded ledger now, so it no longer depends on the sessions it came from.
@@ -128,7 +97,7 @@ export async function loadLegacyLibrary(): Promise<(PersistedLibrary & { source:
   const lib = await loadLibrary()
   if (!lib.sessions.length && !Object.keys(lib.stats.days).length) return null
   // Kept across attempts, so a retried upload replaces its days on the server instead of adding them again.
-  const source = typeof raw.source === 'string' ? raw.source : `moku-${crypto.randomUUID()}`
+  const source = typeof raw.source === 'string' ? raw.source : `shiorix-${crypto.randomUUID()}`
   if (raw.source !== source) await platformService.saveStore('library', { ...raw, source })
   return { ...lib, source }
 }
@@ -150,17 +119,7 @@ export async function loadBackups(): Promise<{ url: string; name: string }[]> {
   const raw  = await platformService.loadStore('backups')
   const data = (raw ?? {}) as Record<string, unknown>
 
-  if (!data.backupList) {
-    const legacy = evacuateLocalStorage('moku_backups')
-    if (legacy) {
-      const list = legacy as { url: string; name: string }[]
-      await saveBackups(list)
-      return list
-    }
-    return []
-  }
-
-  return data.backupList as { url: string; name: string }[]
+  return (data.backupList ?? []) as { url: string; name: string }[]
 }
 
 export async function saveBackups(list: { url: string; name: string }[]): Promise<void> {

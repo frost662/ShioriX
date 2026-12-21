@@ -165,7 +165,7 @@
 
   .search-clear {
     position: absolute; right: 8px; color: var(--text-faint);
-    font-size: 13px; line-height: 1; background: none; border: none;
+    font-size: calc(13px * var(--text-scale, 1)); line-height: 1; background: none; border: none;
     cursor: pointer; padding: 2px; transition: color var(--t-base);
   }
   .search-clear:hover { color: var(--text-muted); }

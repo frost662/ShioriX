@@ -29,7 +29,7 @@ export interface ActiveSession {
 
 // Sessions not confirmed by the server yet, kept per server so closing the tab (or a crash) loses nothing.
 function unsentKey(): string | null {
-  return appState.serverUrl ? `moku.history.unsent:${serverOrigin(appState.serverUrl)}` : null
+  return appState.serverUrl ? `shiorix.history.unsent:${serverOrigin(appState.serverUrl)}` : null
 }
 
 function timeZone(): string {
@@ -59,7 +59,7 @@ class HistoryStore {
       this.#unsent = []
     }
     this.#restoreUnsent()
-    await this.#uploadLegacy().catch(e => console.warn('[moku] history upload:', e))
+    await this.#uploadLegacy().catch(e => console.warn('[shiorix] history upload:', e))
     if (gen !== this.#generation) return
     await this.#send()
     if (gen === this.#generation) await this.refresh()
@@ -79,11 +79,11 @@ class HistoryStore {
       this.supported = true
       const onServer = new Set(sessions.value.map(s => s.id))
       this.sessions  = [...this.#unsent.filter(s => !onServer.has(s.id)), ...sessions.value].slice(0, HISTORY_LIMIT)
-    } else console.error('[moku] history:', sessions.reason)
+    } else console.error('[shiorix] history:', sessions.reason)
     if (stats.status === 'fulfilled') {
       this.stats           = stats.value.stats
       this.dailyReadCounts = stats.value.daily
-    } else console.error('[moku] reading stats:', stats.reason)
+    } else console.error('[shiorix] reading stats:', stats.reason)
   }
 
   refreshSoon() {
@@ -277,7 +277,7 @@ class HistoryStore {
         if (historyUnsupported(e)) { if (gen === this.#generation) this.supported = false; return }
         // The server read it and refused it, as for a title it no longer has, so it would refuse it again.
         settled = e instanceof GraphQLError
-        console.warn(settled ? '[moku] session refused:' : '[moku] session not saved yet:', e)
+        console.warn(settled ? '[shiorix] session refused:' : '[shiorix] session not saved yet:', e)
       } finally {
         this.#sending.delete(s.id)
       }

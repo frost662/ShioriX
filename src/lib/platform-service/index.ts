@@ -61,6 +61,6 @@ export const platformService = {
   restartApp:        ()                                    => get().restartApp(),
   exitApp:           ()                                    => get().exitApp(),
 
-  clearMokuCache:     ()                                   => get().clearMokuCache(),
+  clearAppCache:     ()                                   => get().clearAppCache(),
 
 }

@@ -47,11 +47,11 @@
   --t-base: 0.14s ease;
   --t-slow: 0.22s ease;
 
-  --radius-sm:   3px;
-  --radius-md:   5px;
-  --radius-lg:   7px;
-  --radius-xl:   10px;
-  --radius-2xl:  14px;
+  --radius-sm:   calc(3px * var(--radius-scale, 1));
+  --radius-md:   calc(5px * var(--radius-scale, 1));
+  --radius-lg:   calc(7px * var(--radius-scale, 1));
+  --radius-xl:   calc(10px * var(--radius-scale, 1));
+  --radius-2xl:  calc(14px * var(--radius-scale, 1));
   --radius-full: 9999px;
 
   --sp-1:  4px;
@@ -69,15 +69,15 @@
   --font-ui:   "DM Mono", "Fira Mono", ui-monospace, monospace;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --text-2xs:  10px;
-  --text-xs:   11px;
-  --text-sm:   12px;
-  --text-base: 13px;
-  --text-md:   14px;
-  --text-lg:   15px;
-  --text-xl:   17px;
-  --text-2xl:  20px;
-  --text-3xl:  24px;
+  --text-2xs:  calc(10px * var(--text-scale, 1));
+  --text-xs:   calc(11px * var(--text-scale, 1));
+  --text-sm:   calc(12px * var(--text-scale, 1));
+  --text-base: calc(13px * var(--text-scale, 1));
+  --text-md:   calc(14px * var(--text-scale, 1));
+  --text-lg:   calc(15px * var(--text-scale, 1));
+  --text-xl:   calc(17px * var(--text-scale, 1));
+  --text-2xl:  calc(20px * var(--text-scale, 1));
+  --text-3xl:  calc(24px * var(--text-scale, 1));
 
   --weight-normal: 400;
   --weight-medium: 500;

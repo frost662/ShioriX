@@ -397,7 +397,8 @@
       "tabAuth": "Auth",
       "tabAbout": "About",
       "reportIssue": "Report an Issue",
-      "closeSettings": "Close settings"
+      "closeSettings": "Close settings",
+      "tabInterface": "Interface"
     },
     "theme": {
       "groupBackgrounds": "Backgrounds",
@@ -520,8 +521,7 @@
       "changelog": "Changelog",
       "downloading": "Downloading…",
       "openOnGitHub": "Open on GitHub",
-      "linksTitle": "Links",
-      "basedOn": "ShioriX is a personal fork of Moku (Apache 2.0)."
+      "linksTitle": "Links"
     },
     "devtools": {
       "secondsAgo": "{{n}}s ago",
@@ -594,11 +594,7 @@
         "backupIntervalHours": "Backup interval (hours)",
         "backupRetentionCount": "Backups kept",
         "contentFilterLevel": "Content filter level",
-        "mangaDownloadFormat": "Manga download format",
-        "webuiEnabled": "Serve the WebUI",
-        "webuiAutoUpdate": "Keep it updated",
-        "webuiDir": "Custom WebUI folder",
-        "webuiReleaseRepo": "WebUI release repo"
+        "mangaDownloadFormat": "Manga download format"
       },
       "groups": {
         "cloudflare": "Cloudflare",
@@ -606,8 +602,7 @@
         "integrations": "Integrations",
         "directories": "Directories",
         "sandbox": "Sandbox",
-        "diagnostics": "Diagnostics",
-        "webui": "WebUI"
+        "diagnostics": "Diagnostics"
       },
       "solverModes": {
         "disabled": "Disabled",
@@ -619,8 +614,7 @@
         "cloudflareSolverUrl": "Only used in External mode.",
         "idleTimeoutMinutes": "0 disables the idle timeout.",
         "trackerPollHours": "0 disables background tracker polling.",
-        "metadataBackfill": "Re-scans the library for missing metadata on startup.",
-        "webuiEnabled": "Lets any browser use this server at its address. Tsunagu downloads the ShioriX WebUI and keeps it up to date."
+        "metadataBackfill": "Re-scans the library for missing metadata on startup."
       },
       "pinnedInToml": "Pinned in tsunagu.toml",
       "restartToApply": "Restart the server to apply",
@@ -632,19 +626,7 @@
       "solverRunning": "Running · ~230 MB",
       "solverInstalled": "Installed · ~230 MB",
       "advancedTitle": "Advanced",
-      "readOnlyTitle": "Read-only",
-      "webui": {
-        "downloading": "Downloading the WebUI…",
-        "serving": "Serving ShioriX WebUI {{version}}",
-        "servingCustom": "Serving your own WebUI build",
-        "waiting": "Setting up the WebUI…",
-        "updateAvailable": "{{version}} is available",
-        "open": "Open",
-        "checkForUpdates": "Check for updates",
-        "upToDate": "The WebUI is up to date",
-        "updated": "Updated the WebUI to {{version}}",
-        "failedTitle": "WebUI update failed"
-      }
+      "readOnlyTitle": "Read-only"
     },
     "content": {
       "levelStrict": "Strict",
@@ -702,7 +684,6 @@
       "firewallBlocked": "Your firewall stops other devices from connecting to this one. Allow it so they can pair and sync with it.",
       "firewallAllow": "Allow",
       "firewallAllowing": "Waiting for approval…",
-      "firewallNixos": "Your firewall stops other devices from connecting to this one. To allow it, add this to your NixOS configuration:",
       "firewallManual": "Your firewall stops other devices from connecting to this one. To allow it, open TCP port {{port}} in its settings.",
       "firewallErrorToast": "Couldn’t change the firewall",
       "nameTitle": "Name this device",
@@ -755,9 +736,7 @@
       "addRepoFirst": "Add its repository first.",
       "installing": "Installing…",
       "pairingCode": "Pairing code",
-      "qrLabel": "QR code for pairing",
       "codeExpired": "This code has expired.",
-      "codeHintQr": "Scan with ShioriX on your phone, or enter the code on another device. Expires in {{time}}.",
       "codeHint": "Enter the code on the other device. Expires in {{time}}.",
       "newCode": "New code"
     },
@@ -921,6 +900,23 @@
       "restoreRestartingToast": "Restoring, ShioriX will restart",
       "restoreFailedToast": "Restore failed",
       "restoreStagedNote": "Restore ready. Restart the server to finish; until then it keeps the current library."
+    },
+    "interface": {
+      "textTitle": "Text size",
+      "textDesc": "Changes the text only. Interface scale below resizes everything.",
+      "font": "Font",
+      "fontDesc": "Any font installed on this PC",
+      "fontDefault": "Default",
+      "reset": "Reset",
+      "styleTitle": "Style",
+      "corners": "Corners",
+      "cornersSquare": "Square",
+      "cornersDefault": "Default",
+      "cornersRound": "Round",
+      "accent": "Accent colour",
+      "accentDesc": "Buttons and highlights",
+      "accentTheme": "Theme",
+      "accentCustom": "Custom colour"
     }
   },
   "keybinds": {

@@ -1,14 +1,14 @@
 [package]
-name = "moku"
-version = "1.0.0"
+name = "shiorix"
+version = "1.1.0"
 edition = "2021"
 
 [lib]
-name = "moku_lib"
+name = "shiorix_lib"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "moku"
+name = "shiorix"
 path = "src/main.rs"
 
 [build-dependencies]

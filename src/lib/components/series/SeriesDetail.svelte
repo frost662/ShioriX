@@ -119,7 +119,7 @@
     selectedIds = next
   }
 
-  // The route names the source entry; the server's media id is in ?mid= when the link came from Moku.
+  // The route names the source entry; the server's media id is in ?mid= when the link came from ShioriX.
   async function routeMediaId(): Promise<string | null> {
     if (mid) return mid
     const lib = libraryState.items.find(m => m.sourceEntryId === sourceEntryId && m.extensionId === extensionId)

@@ -41,22 +41,22 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async loadStore(key: string): Promise<unknown> {
-    const raw = localStorage.getItem(`moku:${key}`)
+    const raw = localStorage.getItem(`shiorix:${key}`)
     return raw ? JSON.parse(raw) : null
   }
 
   async saveStore(key: string, value: unknown): Promise<void> {
     try {
-      localStorage.setItem(`moku:${key}`, JSON.stringify(value))
+      localStorage.setItem(`shiorix:${key}`, JSON.stringify(value))
     } catch {}
   }
 
   async storeCredential(key: string, value: string): Promise<void> {
-    localStorage.setItem(`moku:cred:${key}`, value)
+    localStorage.setItem(`shiorix:cred:${key}`, value)
   }
 
   async getCredential(key: string): Promise<string | null> {
-    return localStorage.getItem(`moku:cred:${key}`)
+    return localStorage.getItem(`shiorix:cred:${key}`)
   }
 
   async authenticateBiometric(): Promise<boolean> {
@@ -129,6 +129,6 @@ export class WebAdapter implements PlatformAdapter {
   async restartApp(): Promise<void> { location.reload() }
   async exitApp(): Promise<void> {}
 
-  async clearMokuCache(): Promise<void> {}
+  async clearAppCache(): Promise<void> {}
 
 }

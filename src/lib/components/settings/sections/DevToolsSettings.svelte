@@ -137,7 +137,7 @@
 							<ThreeDCard>
 								<div style="width:72px;height:100px;border-radius:var(--radius-md);background:hsl({card.hue},40%,18%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:var(--sp-2)">
 									<span style="font-size:var(--text-2xs);color:var(--text-secondary);text-align:center;line-height:1.2">{card.title}</span>
-									<span style="font-size:10px;color:var(--text-faint)">{card.sub}</span>
+									<span style="font-size:calc(10px * var(--text-scale, 1));color:var(--text-faint)">{card.sub}</span>
 								</div>
 							</ThreeDCard>
 						{/each}

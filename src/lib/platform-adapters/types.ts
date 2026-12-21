@@ -61,6 +61,6 @@ export interface PlatformAdapter {
   restartApp():                  Promise<void>
   exitApp():                     Promise<void>
 
-  clearMokuCache(): Promise<void>
+  clearAppCache(): Promise<void>
 
 }

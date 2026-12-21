@@ -11,7 +11,7 @@ use tauri::{
 };
 
 const IPC_PORT: u16 = 47823;
-const HANDSHAKE: &[u8] = b"MOKU:1\n";
+const HANDSHAKE: &[u8] = b"SHIORIX:1\n";
 const FOCUS_CMD: &[u8] = b"focus\n";
 
 fn start_instance_listener(app: tauri::AppHandle) {
@@ -94,7 +94,7 @@ pub fn run() {
             commands::system::get_platform_ui_scale,
             commands::system::restart_app,
             commands::system::exit_app,
-            commands::system::clear_moku_cache,
+            commands::system::clear_app_cache,
             commands::system::open_path,
             commands::system::pick_downloads_folder,
             commands::system::list_system_fonts,

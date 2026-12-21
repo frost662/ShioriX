@@ -1274,8 +1274,7 @@
 			"serverTitle": "服务器",
 			"tagline": "Tsunagu 的漫画阅读器前端。",
 			"version": "版本",
-			"versionTitle": "版本",
-			"basedOn": "ShioriX 是基于 Moku（Apache 2.0）的个人分支版本。"
+			"versionTitle": "版本"
 		},
 		"appearance": {
 			"applyTheme": "应用 {{name}}",
@@ -1779,7 +1778,8 @@
 			"tabServer": "服务器",
 			"tabStorage": "存储",
 			"tabSync": "同步",
-			"tabTracking": "追踪"
+			"tabTracking": "追踪",
+			"tabInterface": "界面"
 		},
 		"storage": {
 			"additionalScanPath": "附加扫描路径",
@@ -1943,7 +1943,6 @@
 			"codeErrorToast": "配对码生成失败",
 			"codeExpired": "此配对码已过期。",
 			"codeHint": "在对端设备上输入配对码。{{time}} 内有效。",
-			"codeHintQr": "用手机上的 ShioriX 扫描，或在其他设备上输入。{{time}} 内有效。",
 			"connected": "已连接",
 			"enterAddress": "输入地址",
 			"enterCodeNamed": "在 {{name}} 的 同步 › 显示配对码 中输入其显示的配对码。",
@@ -1982,7 +1981,6 @@
 			"pairingCode": "配对码",
 			"pendingTitles_one": "{{count}} 部作品仍在加载。",
 			"pendingTitles_other": "{{count}} 部作品仍在加载。",
-			"qrLabel": "配对二维码",
 			"readChapterCount_one": "{{count}} 章已读",
 			"readChapterCount_other": "{{count}} 章已读",
 			"removeConfirm": "移除 {{name}}？",
@@ -2005,7 +2003,6 @@
 			"firewallBlocked": "防火墙阻止了其他设备连接到本设备。允许后，它们即可与本设备配对和同步。",
 			"firewallAllow": "允许",
 			"firewallAllowing": "等待授权…",
-			"firewallNixos": "防火墙阻止了其他设备连接到本设备。要允许连接，请将以下内容添加到 NixOS 配置中：",
 			"firewallManual": "防火墙阻止了其他设备连接到本设备。要允许连接，请在防火墙设置中开放 TCP 端口 {{port}}。",
 			"firewallErrorToast": "无法更改防火墙设置",
 			"upToDate": "已是最新。"
@@ -2088,6 +2085,23 @@
 			"tokenPlaceholder": "粘贴令牌或跳转 URL",
 			"trackerFallback": "追踪源",
 			"waitingCancel": "等待中… 点击取消"
+		},
+		"interface": {
+			"textTitle": "文字大小",
+			"textDesc": "仅调整文字。下方的界面缩放会调整全部内容。",
+			"font": "字体",
+			"fontDesc": "本机已安装的任意字体",
+			"fontDefault": "默认",
+			"reset": "重置",
+			"styleTitle": "样式",
+			"corners": "圆角",
+			"cornersSquare": "直角",
+			"cornersDefault": "默认",
+			"cornersRound": "圆润",
+			"accent": "强调色",
+			"accentDesc": "按钮与高亮",
+			"accentTheme": "跟随主题",
+			"accentCustom": "自定义颜色"
 		}
 	},
 	"shared": {

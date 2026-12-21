@@ -1,7 +1,7 @@
 import { mount, unmount } from "svelte";
 import ExitCountdown from "#lib/components/settings/ExitCountdown.svelte";
 
-// Resolves when the countdown runs out or the user closes it, for the caller to quit Moku.
+// Resolves when the countdown runs out or the user closes it, for the caller to quit ShioriX.
 export function showExitCountdown(title: string, body: string): Promise<void> {
   return new Promise(resolve => {
     const instance = mount(ExitCountdown, {

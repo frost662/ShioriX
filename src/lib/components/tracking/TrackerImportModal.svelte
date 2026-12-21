@@ -120,7 +120,7 @@
   :where(.modal) :global(.entry-info) { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
   :where(.modal) :global(.entry-title) { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--text-sm); color: var(--text-secondary); }
   :where(.modal) :global(.entry-title-text) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  :where(.modal) :global(.new-pill) { flex-shrink: 0; font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide); text-transform: uppercase; padding: 0 5px; border-radius: var(--radius-sm); color: var(--accent-fg); border: 1px solid var(--accent-dim); background: var(--accent-muted); }
+  :where(.modal) :global(.new-pill) { flex-shrink: 0; font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1)); letter-spacing: var(--tracking-wide); text-transform: uppercase; padding: 0 5px; border-radius: var(--radius-sm); color: var(--accent-fg); border: 1px solid var(--accent-dim); background: var(--accent-muted); }
   :where(.modal) :global(.entry-sub) { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :where(.modal) :global(.entry-no-match), :where(.modal) :global(.entry-searching), :where(.modal) :global(.entry-already-label) { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   :where(.modal) :global(.entry-done) { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--color-success); letter-spacing: var(--tracking-wide); }

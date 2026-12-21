@@ -130,7 +130,7 @@
   }
   :global(.msp-hr) { height: 1px; background: var(--frost-border); margin: 2px 0; }
   :global(.msp-badge) {
-    font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide);
+    font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1)); letter-spacing: var(--tracking-wide);
     text-transform: uppercase; color: var(--text-muted);
     border: 1px solid var(--frost-border); border-radius: 3px;
     padding: 1px 4px; margin-left: 6px; vertical-align: middle;
@@ -165,7 +165,7 @@
     color: var(--accent-fg); background: var(--accent-muted); border-color: var(--accent-dim);
   }
   :global(.msp-tile-label) {
-    font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide);
+    font-family: var(--font-ui); font-size: calc(9px * var(--text-scale, 1)); letter-spacing: var(--tracking-wide);
     text-transform: capitalize; line-height: 1;
   }
 

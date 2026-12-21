@@ -246,12 +246,12 @@ async fn clear_stale_server(app: &AppHandle, bin: &Path, data: &Path) {
     if n == 0 {
         push_log(
             app,
-            format!("moku: another server already answers at {url}; ours will listen elsewhere"),
+            format!("shiorix: another server already answers at {url}; ours will listen elsewhere"),
         )
         .await;
         return;
     }
-    push_log(app, format!("moku: stopping {n} leftover server(s) at {url}")).await;
+    push_log(app, format!("shiorix: stopping {n} leftover server(s) at {url}")).await;
     for _ in 0..25 {
         if !healthy(&client, &url).await {
             return;
@@ -390,7 +390,7 @@ async fn start(app: AppHandle) -> Result<(), String> {
         });
         if let Some(job) = job {
             if let Err(e) = job.assign(&child) {
-                push_log(&app, format!("moku: could not tie the server to ShioriX's lifetime: {e}"))
+                push_log(&app, format!("shiorix: could not tie the server to ShioriX's lifetime: {e}"))
                     .await;
             }
         }

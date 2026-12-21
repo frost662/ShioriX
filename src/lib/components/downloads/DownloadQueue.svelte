@@ -301,10 +301,10 @@
 
   .series-prog-container { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
   .prog-item { display: flex; align-items: center; gap: var(--sp-2); }
-  .prog-label { font-family: var(--font-ui); font-size: 10px; color: var(--text-muted); min-width: 85px; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+  .prog-label { font-family: var(--font-ui); font-size: calc(10px * var(--text-scale, 1)); color: var(--text-muted); min-width: 85px; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
   .prog-track { flex: 1; height: 3px; background: var(--border-base); border-radius: var(--radius-full); overflow: hidden; }
   .prog-fill { height: 100%; background: var(--accent); transform-origin: left center; transition: transform 0.3s ease; }
-  .prog-pct { font-family: var(--font-ui); font-size: 10px; font-weight: 600; color: var(--accent-fg); min-width: 28px; text-align: right; flex-shrink: 0; }
+  .prog-pct { font-family: var(--font-ui); font-size: calc(10px * var(--text-scale, 1)); font-weight: 600; color: var(--accent-fg); min-width: 28px; text-align: right; flex-shrink: 0; }
 
   .series-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .action-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); color: var(--text-faint); background: none; border: none; cursor: pointer; padding: 0; transition: color var(--t-base), background var(--t-base); }

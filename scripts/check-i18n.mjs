@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const en = JSON.parse(readFileSync(join(root, 'src/lib/i18n/locales/en.json'), 'utf8'))
 
 // Names that stay the same in every language.
-const KEEP = new Set(['ShioriX', 'Moku', 'Tsunagu', 'Discord', 'GitHub', 'AniList', 'MyAnimeList', 'Kitsu', 'MangaUpdates', 'Tailscale',
+const KEEP = new Set(['ShioriX', 'Tsunagu', 'Discord', 'GitHub', 'AniList', 'MyAnimeList', 'Kitsu', 'MangaUpdates', 'Tailscale',
   'Cloudflare', 'FlareSolverr', 'Weblate', 'Windows', 'Hello', 'MAL'])
 
 function files(dir, out = []) {

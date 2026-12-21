@@ -103,7 +103,7 @@ pub struct StorageInfo {
     pub path: String,
 }
 
-fn moku_data_dir(app: &tauri::AppHandle) -> PathBuf {
+fn app_dir(app: &tauri::AppHandle) -> PathBuf {
     app.path()
         .app_data_dir()
         .unwrap_or_else(|_| PathBuf::from("."))
@@ -113,7 +113,7 @@ fn resolve_downloads_path(app: &tauri::AppHandle, downloads_path: &str) -> PathB
     if !downloads_path.trim().is_empty() {
         return PathBuf::from(downloads_path.trim());
     }
-    moku_data_dir(app).join("downloads")
+    app_dir(app).join("downloads")
 }
 
 #[tauri::command(async)]
@@ -218,7 +218,7 @@ mod tests {
 
     #[test]
     fn store_round_trip_and_damaged_file_kept() {
-        let dir = std::env::temp_dir().join(format!("moku-store-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("shiorix-store-test-{}", std::process::id()));
         let path = dir.join("settings.json");
         let mut map = serde_json::Map::new();
         map.insert("settings".into(), serde_json::json!({ "theme": "dark" }));

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Icon } from '#lib/types/index.ts'
   import { tick, untrack } from 'svelte'
-  import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise } from 'phosphor-svelte'
+  import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise, TextAa } from 'phosphor-svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { app } from '#lib/state/app.svelte.ts'
   import { eventToKeybind } from '#lib/core/keybinds/keybindEngine.ts'
@@ -21,6 +21,7 @@
   import StorageSettings     from './sections/StorageSettings.svelte'
   import FoldersSettings     from './sections/FoldersSettings.svelte'
   import ContentSettings     from './sections/ContentSettings.svelte'
+  import InterfaceSettings   from './sections/InterfaceSettings.svelte'
   import AboutSettings       from './sections/AboutSettings.svelte'
   import DevtoolsSettings    from './sections/DevToolsSettings.svelte'
   import TrackingSettings    from './sections/TrackingSettings.svelte'
@@ -33,10 +34,11 @@
   interface Props { onclose?: () => void; onOpenThemeEditor?: (id?: string | null) => void }
   let { onclose, onOpenThemeEditor }: Props = $props()
 
-  type Tab = 'general'|'appearance'|'reader'|'player'|'library'|'automation'|'tracking'|'performance'|'keybinds'|'storage'|'content'|'sync'|'server'|'auth'|'about'
+  type Tab = 'general'|'appearance'|'interface'|'reader'|'player'|'library'|'automation'|'tracking'|'performance'|'keybinds'|'storage'|'content'|'sync'|'server'|'auth'|'about'
   const TABS: { id: Tab; label: MessageKey; icon: Icon }[] = [
     { id: 'general',     label: 'settings.shell.tabGeneral',     icon: Gear        },
     { id: 'appearance',  label: 'settings.shell.tabAppearance',  icon: PaintBrush  },
+    { id: 'interface',   label: 'settings.shell.tabInterface',   icon: TextAa      },
     { id: 'reader',      label: 'settings.shell.tabReader',      icon: Book        },
     { id: 'player',      label: 'settings.shell.tabPlayer',      icon: FilmSlate   },
     { id: 'library',     label: 'settings.shell.tabLibrary',     icon: Image       },
@@ -143,6 +145,8 @@
           <GeneralSettings />
         {:else if tab === 'appearance'}
           <AppearanceSettings {onOpenThemeEditor} />
+        {:else if tab === 'interface'}
+          <InterfaceSettings />
         {:else if tab === 'reader'}
           <ReaderSettings />
         {:else if tab === 'player'}

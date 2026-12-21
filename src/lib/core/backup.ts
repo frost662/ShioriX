@@ -57,7 +57,7 @@ export async function autoBackupAppData(): Promise<void> {
     const zip = buildZip(await collectStoreFiles());
     await platformService.autoBackup(zip);
   } catch (e) {
-    console.warn("[moku] auto-backup failed:", e);
+    console.warn("[shiorix] auto-backup failed:", e);
   }
 }
 

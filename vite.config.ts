@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { phosphorWeights } from './phosphor-weights.ts'
 
-const adapter = process.env.MOKU_TARGET === 'node'
+const adapter = process.env.SHIORIX_TARGET === 'node'
   ? adapterNode()
   : adapterStatic({ fallback: 'index.html', pages: 'dist', assets: 'dist' })
 
 export default defineConfig({
-  // Inside another Moku checkout, Vite would otherwise find the outer tsconfig.
+  // Inside another checkout, Vite would otherwise find the outer tsconfig.
   tsconfig: './tsconfig.json',
   plugins: [
     phosphorWeights(fileURLToPath(new URL('./src', import.meta.url))),

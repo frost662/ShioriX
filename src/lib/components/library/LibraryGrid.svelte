@@ -437,7 +437,7 @@
   .stats-always .badges { opacity: 1; }
 
   .badge {
-    font-family: var(--font-ui); font-size: 9.5px; font-weight: 700;
+    font-family: var(--font-ui); font-size: calc(9.5px * var(--text-scale, 1)); font-weight: 700;
     letter-spacing: 0.04em; line-height: 1; padding: 3px 7px;
     border-radius: var(--radius-sm); white-space: nowrap;
     box-shadow: 0 1px 6px rgba(0,0,0,0.5);
@@ -455,7 +455,7 @@
   }
   .track-text {
     flex: 1; min-width: 0;
-    font-family: var(--font-ui); font-size: 9.5px; font-weight: 600;
+    font-family: var(--font-ui); font-size: calc(9.5px * var(--text-scale, 1)); font-weight: 600;
     letter-spacing: 0.03em; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }

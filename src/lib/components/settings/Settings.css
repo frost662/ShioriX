@@ -607,7 +607,7 @@
 .s-banner-error { color: var(--color-error); background: var(--color-error-bg); border: 1px solid var(--color-error); }
 .s-banner-warn  { color: #d97706; background: rgba(217,119,6,0.08); border: 1px solid rgba(217,119,6,0.3); }
 .s-banner-info  { color: var(--color-info); background: var(--color-info-bg); border: 1px solid color-mix(in srgb, var(--color-info) 35%, transparent); }
-.s-banner code  { font-family: monospace; font-size: 10px; background: rgba(255,255,255,0.08); padding: 1px 4px; border-radius: 3px; }
+.s-banner code  { font-family: monospace; font-size: calc(10px * var(--text-scale, 1)); background: rgba(255,255,255,0.08); padding: 1px 4px; border-radius: 3px; }
 
 
 .s-field-wrap { position: relative; flex-shrink: 0; }
@@ -947,7 +947,7 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale, 1));
   color: var(--accent-fg);
   background: var(--accent-muted);
   border: 1px solid var(--accent-dim);
@@ -989,7 +989,7 @@
   width: 22px;
   height: 22px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale, 1));
   cursor: pointer;
   border: 1px solid var(--border-base);
   background: var(--bg-overlay);
@@ -1105,7 +1105,7 @@
 
 .s-release-body pre {
   font-family: monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale, 1));
   color: var(--text-faint);
   white-space: pre-wrap;
   word-break: break-word;
@@ -1183,7 +1183,7 @@
   background: none;
   color: var(--text-faint);
   cursor: pointer;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   line-height: 1;
   padding: 0;
   transition: color var(--t-fast), background var(--t-fast);
@@ -1287,7 +1287,7 @@
 
 .s-dev-val {
   font-family: monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale, 1));
   color: var(--text-secondary);
   padding: 4px 0;
   display: flex;
@@ -1335,7 +1335,7 @@
 }
 .s-migrate-body  { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .s-migrate-title { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--color-info); letter-spacing: var(--tracking-wide); }
-.s-migrate-paths { font-family: monospace; font-size: 10px; color: var(--text-faint); word-break: break-all; }
+.s-migrate-paths { font-family: monospace; font-size: calc(10px * var(--text-scale, 1)); color: var(--text-faint); word-break: break-all; }
 .s-migrate-bar   { height: 3px; background: var(--bg-overlay); border-radius: 2px; overflow: hidden; margin-top: var(--sp-1); }
 .s-migrate-fill  { height: 100%; background: var(--color-info); border-radius: 2px; transition: width 0.15s; }
 .s-migrate-actions { display: flex; flex-direction: column; gap: var(--sp-1); flex-shrink: 0; align-items: flex-end; }

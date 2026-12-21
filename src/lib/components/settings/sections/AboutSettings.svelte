@@ -30,7 +30,6 @@
       <div class="s-row" style="flex-direction:column;align-items:flex-start;gap:var(--sp-1)">
         <span class="s-label">{t('settings.about.tagline')}</span>
         <span class="s-desc">{t('settings.about.builtWith')}</span>
-        <span class="s-desc">{t('settings.about.basedOn')}</span>
       </div>
     </div>
   </div>

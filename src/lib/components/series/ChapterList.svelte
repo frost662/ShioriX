@@ -328,7 +328,7 @@
   .grid-cell:hover { background: var(--bg-overlay); border-color: var(--border-strong); }
   .grid-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .grid-cell.read { background: var(--color-read); color: var(--text-faint); border-color: transparent; }
-  .grid-cell-num { font-size: 10px; }
+  .grid-cell-num { font-size: calc(10px * var(--text-scale, 1)); }
   .grid-cell-scans { position: absolute; bottom: 4px; left: 22%; right: 22%; display: flex; gap: 2px; }
   .grid-cell-scan { flex: 1; height: 2px; border-radius: 99px; }
   .grid-cell.read .grid-cell-scans { opacity: 0.5; }
@@ -337,5 +337,5 @@
   .grid-cell-spinner { position: absolute; top: 2px; right: 2px; }
   .grid-cell-skeleton { aspect-ratio: 1; border-radius: var(--radius-sm); }
   .grid-selected { background: var(--accent-muted) !important; border-color: var(--accent-dim) !important; }
-  .grid-cell-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--accent-fg); pointer-events: none; }
+  .grid-cell-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(14px * var(--text-scale, 1)); color: var(--accent-fg); pointer-events: none; }
 </style>

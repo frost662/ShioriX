@@ -16,7 +16,7 @@ const LH_MIN   = 1.3,   LH_MAX  = 2.4;
 const PS_MIN   = 0.3,   PS_MAX  = 2.2;
 const W_MIN    = 30,    W_MAX   = 160;
 
-const LS_KEY = "moku.novelPrefs";
+const LS_KEY = "shiorix.novelPrefs";
 
 interface NovelPrefs {
   fontFamily:  NovelFont;

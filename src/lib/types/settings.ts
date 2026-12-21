@@ -166,6 +166,10 @@ export interface Settings {
 	chapterSortMode: ChapterSortMode
 	chapterPageSize: number
 	uiZoom: number
+	textScale: number
+	cornerScale: number
+	uiFont: string
+	accentColor: string
 	compactSidebar: boolean
 	gpuAcceleration: boolean
 	serverUrl: string
@@ -274,6 +278,10 @@ export const DEFAULT_SETTINGS: Settings = {
 	chapterSortMode: 'source',
 	chapterPageSize: 25,
 	uiZoom: 1.0,
+	textScale: 1.0,
+	cornerScale: 1.0,
+	uiFont: '',
+	accentColor: '',
 	compactSidebar: false,
 	gpuAcceleration: true,
 	serverUrl: 'http://localhost:6007',

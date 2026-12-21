@@ -317,7 +317,7 @@
   .s-folder-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; flex-shrink: 0; }
 
   .s-folder-badge {
-    font-size: 10px;
+    font-size: calc(10px * var(--text-scale, 1));
     letter-spacing: 0.04em;
     color: var(--text-faint);
     background: var(--bg-subtle);

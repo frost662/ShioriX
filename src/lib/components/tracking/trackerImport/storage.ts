@@ -5,19 +5,19 @@ import { previouslySeenIds } from "./utils";
 import type { CachePayload, CachedMatch, EntryResult, ImportLedger } from "./types";
 
 function cacheKey(trackerKey: string, importKind: ContentType) {
-  return `moku:tracker-import:${trackerKey}:${importKind}`;
+  return `shiorix:tracker-import:${trackerKey}:${importKind}`;
 }
 
 function ledgerKey(trackerKey: string, importKind: ContentType) {
-  return `moku:tracker-import-ledger:${trackerKey}:${importKind}`;
+  return `shiorix:tracker-import-ledger:${trackerKey}:${importKind}`;
 }
 
 function legacyCacheKey(trackerKey: string) {
-  return `moku:tracker-import:${trackerKey}`;
+  return `shiorix:tracker-import:${trackerKey}`;
 }
 
 function legacyLedgerKey(trackerKey: string) {
-  return `moku:tracker-import-ledger:${trackerKey}`;
+  return `shiorix:tracker-import-ledger:${trackerKey}`;
 }
 
 function toCachedMatch(m: Manga | null): CachedMatch | null {

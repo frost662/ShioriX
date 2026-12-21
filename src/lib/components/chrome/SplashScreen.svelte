@@ -553,7 +553,7 @@
   {#if showCards}
     <canvas style="position:absolute;inset:0;pointer-events:none;width:100%;height:100%" use:mountCanvas></canvas>
     {#if showFps}
-      <span bind:this={fpsEl} style="position:absolute;top:8px;right:8px;font-family:var(--font-ui);font-size:10px;color:var(--text-faint);z-index:2;pointer-events:none"></span>
+      <span bind:this={fpsEl} style="position:absolute;top:8px;right:8px;font-family:var(--font-ui);font-size:calc(10px * var(--text-scale, 1));color:var(--text-faint);z-index:2;pointer-events:none"></span>
     {/if}
   {/if}
 
@@ -695,7 +695,7 @@
 
   .logo-glow    { position:absolute; inset:-20px; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%); animation:logoBreathe 4s ease-in-out infinite; }
   .logo-breathe { animation:logoBreathe 4s ease-in-out infinite; }
-  .hint         { font-family:var(--font-ui); font-size:10px; color:var(--text-faint); letter-spacing:0.22em; text-transform:uppercase; margin:0; user-select:none; animation:hintFade 3.5s ease-in-out infinite; }
+  .hint         { font-family:var(--font-ui); font-size:calc(10px * var(--text-scale, 1)); color:var(--text-faint); letter-spacing:0.22em; text-transform:uppercase; margin:0; user-select:none; animation:hintFade 3.5s ease-in-out infinite; }
 
   .logo-wrap { position:relative; width:72px; height:72px; display:flex; align-items:center; justify-content:center; }
 
@@ -708,11 +708,11 @@
   .pin-dot.filled { background:var(--accent); border-color:var(--accent); }
   .pin-shake { animation:pinShake 0.42s ease; }
 
-  .auth-input { width:100%; box-sizing:border-box; background:var(--bg-overlay); border:1px solid var(--border-base); border-radius:var(--radius-md); padding:8px 10px; color:var(--text-primary); font-family:var(--font-ui); font-size:13px; outline:none; }
+  .auth-input { width:100%; box-sizing:border-box; background:var(--bg-overlay); border:1px solid var(--border-base); border-radius:var(--radius-md); padding:8px 10px; color:var(--text-primary); font-family:var(--font-ui); font-size:calc(13px * var(--text-scale, 1)); outline:none; }
   .auth-input:focus { border-color:var(--border-strong); }
-  .auth-error { margin:0; font-family:var(--font-ui); font-size:11px; color:var(--color-error); }
+  .auth-error { margin:0; font-family:var(--font-ui); font-size:calc(11px * var(--text-scale, 1)); color:var(--color-error); }
 
-  .hello-btn { margin-top:var(--sp-1); padding:6px 14px; border-radius:var(--radius-md); border:1px solid var(--border-base); background:transparent; color:var(--text-faint); cursor:pointer; font-family:var(--font-ui); font-size:11px; letter-spacing:0.04em; transition:border-color 0.15s, color 0.15s; }
+  .hello-btn { margin-top:var(--sp-1); padding:6px 14px; border-radius:var(--radius-md); border:1px solid var(--border-base); background:transparent; color:var(--text-faint); cursor:pointer; font-family:var(--font-ui); font-size:calc(11px * var(--text-scale, 1)); letter-spacing:0.04em; transition:border-color 0.15s, color 0.15s; }
   .hello-btn:hover:not(:disabled) { border-color:var(--border-strong); color:var(--text-secondary); }
   .hello-btn:disabled { opacity:0.5; cursor:default; }
   .hello-btn--error { border-color:color-mix(in srgb, var(--color-error) 40%, transparent); color:var(--color-error); }
@@ -721,29 +721,29 @@
   @keyframes cardOut { from { opacity:1; transform:translateY(0) scale(1) } to { opacity:0; transform:translateY(18px) scale(0.97) } }
 
   .bottom-area { display:flex; align-items:center; justify-content:center; min-height:48px; }
-  .status-text { font-family:var(--font-ui); font-size:10px; color:var(--text-faint); letter-spacing:0.12em; margin:0; min-width:160px; text-align:center; }
+  .status-text { font-family:var(--font-ui); font-size:calc(10px * var(--text-scale, 1)); color:var(--text-faint); letter-spacing:0.12em; margin:0; min-width:160px; text-align:center; }
   .loading-ring { transition:opacity 0.5s ease; }
 
   .error-box     { display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px 20px; border-radius:var(--radius-lg); background:var(--bg-surface); border:1px solid var(--border-base); max-width:min(520px,calc(100vw - 48px)); text-align:center; }
-  .error-label   { font-family:var(--font-ui); font-size:11px; font-weight:500; color:var(--text-muted); letter-spacing:0.06em; margin:0; }
-  .error-log     { font-family:var(--font-mono,monospace); font-size:10px; line-height:1.45; color:var(--text-faint); background:var(--bg-void); border:1px solid var(--border-dim); border-radius:var(--radius-md); padding:8px 10px; margin:0; max-height:160px; max-width:100%; overflow:auto; white-space:pre-wrap; text-align:left; }
+  .error-label   { font-family:var(--font-ui); font-size:calc(11px * var(--text-scale, 1)); font-weight:500; color:var(--text-muted); letter-spacing:0.06em; margin:0; }
+  .error-log     { font-family:var(--font-mono,monospace); font-size:calc(10px * var(--text-scale, 1)); line-height:1.45; color:var(--text-faint); background:var(--bg-void); border:1px solid var(--border-dim); border-radius:var(--radius-md); padding:8px 10px; margin:0; max-height:160px; max-width:100%; overflow:auto; white-space:pre-wrap; text-align:left; }
   .error-actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
 
-  .server-switch { position:absolute; right:16px; bottom:16px; z-index:2; display:flex; align-items:center; gap:6px; font-family:var(--font-ui); font-size:11px; color:var(--text-faint); }
+  .server-switch { position:absolute; right:16px; bottom:16px; z-index:2; display:flex; align-items:center; gap:6px; font-family:var(--font-ui); font-size:calc(11px * var(--text-scale, 1)); color:var(--text-faint); }
   .server-switch-url { max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .server-switch-input { width:220px; padding:3px 7px; font:inherit; color:var(--text-secondary); background:var(--bg-surface); border:1px solid var(--border-base); border-radius:var(--radius-sm); outline:none; }
   .server-switch-input:focus { border-color:var(--accent-dim); }
   .server-switch-btn { padding:3px 9px; font:inherit; color:var(--text-muted); background:none; border:1px solid var(--border-base); border-radius:var(--radius-sm); cursor:pointer; transition:color var(--t-fast), border-color var(--t-fast); }
   .server-switch-btn:hover { color:var(--text-primary); border-color:var(--border-strong); }
-  .err-btn       { padding:5px 14px; border-radius:var(--radius-md); border:1px solid var(--border-base); background:transparent; color:var(--text-muted); cursor:pointer; font-family:var(--font-ui); font-size:11px; letter-spacing:0.04em; transition:border-color 0.15s, color 0.15s; }
+  .err-btn       { padding:5px 14px; border-radius:var(--radius-md); border:1px solid var(--border-base); background:transparent; color:var(--text-muted); cursor:pointer; font-family:var(--font-ui); font-size:calc(11px * var(--text-scale, 1)); letter-spacing:0.04em; transition:border-color 0.15s, color 0.15s; }
   .err-btn:hover { border-color:var(--border-strong); color:var(--text-secondary); }
   .err-btn--primary       { border-color:var(--accent-dim); color:var(--accent-fg); background:var(--accent-muted); }
   .err-btn--primary:hover { border-color:var(--accent); color:var(--accent-bright); }
 
   .dev-overlay { position:absolute; top:12px; left:12px; z-index:10; background:rgba(0,0,0,0.72); border:1px solid rgba(255,255,255,0.10); border-radius:6px; padding:8px 10px; pointer-events:none; backdrop-filter:blur(6px); }
-  .dev-title   { display:block; font-family:var(--font-ui); font-size:9px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+  .dev-title   { display:block; font-family:var(--font-ui); font-size:calc(9px * var(--text-scale, 1)); letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
   .dev-grid    { display:grid; grid-template-columns:auto auto; column-gap:12px; row-gap:2px; }
-  .dev-k       { font-family:var(--font-ui); font-size:10px; color:var(--text-faint); white-space:nowrap; }
-  .dev-v       { font-family:var(--font-ui); font-size:10px; color:var(--text-secondary); text-align:right; white-space:nowrap; }
+  .dev-k       { font-family:var(--font-ui); font-size:calc(10px * var(--text-scale, 1)); color:var(--text-faint); white-space:nowrap; }
+  .dev-v       { font-family:var(--font-ui); font-size:calc(10px * var(--text-scale, 1)); color:var(--text-secondary); text-align:right; white-space:nowrap; }
   .dev-warn    { color:#f87171; }
 </style>
