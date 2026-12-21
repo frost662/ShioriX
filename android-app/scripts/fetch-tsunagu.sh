@@ -6,7 +6,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 version=${1:-$(tr -d '[:space:]' < "$root/tsunagu.version")}
-base="https://github.com/shiorix-project/Tsunagu/releases/download/v$version"
+base="https://github.com/moku-project/Tsunagu/releases/download/v$version"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
