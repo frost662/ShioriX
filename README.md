@@ -1,49 +1,63 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="120" alt="ShioriX logo">
+
 # ShioriX
 
-A manga, novel and anime reader for Windows.
-The installer bundles the Tsunagu 0.9.0 backend.
+**Manga, novels and anime in one app, on Windows and Android.**
 
-## Publish an update
+[![Latest release](https://img.shields.io/github/v/release/frost662/ShioriX?label=release&color=d9679f)](https://github.com/frost662/ShioriX/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/frost662/ShioriX/total?color=d9679f)](https://github.com/frost662/ShioriX/releases)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Android-6d2e8c)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-The apps look for new versions only in this repository's **Releases**.
+[**Download**](https://github.com/frost662/ShioriX/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](docs/BUILDING.md)
 
-1. Add the two signing secrets (see Android below). This is needed once.
-2. Open **Actions**, choose **Release**, then **Run workflow**, and enter a version higher than the last one (start with `1.2.2`).
-3. It builds both apps and publishes `vX.Y.Z` with the Windows installer and `ShioriX.apk`.
+</div>
 
-Installed apps then offer the update on the next launch (Android checks at most twice a day; **Settings > About** checks on demand).
-Test builds from the other two workflows are never offered as updates.
-The first version with this updater has to be installed by hand.
+![ShioriX home screen](docs/images/home.png)
 
-## Build the installer on GitHub (nothing to install)
+## Features
 
-1. Create a new repository on GitHub and upload everything in this folder, including `.github`.
-2. Open **Actions**, choose **Build Windows installer**, then **Run workflow**.
-3. When it finishes, download `ShioriX-windows-installer` from the run page and run the setup `.exe`.
+- **One library** for manga, novels and anime, with reading history and activity stats
+- **Built-in reader and player**, with downloads for offline use
+- **Extensions** to add the sources you want
+- **Trackers:** AniList, MyAnimeList, Kitsu and MangaUpdates
+- **Sync** between your PC and phone over your own network
+- **Make it yours:** built-in and custom themes, text size, font, corners and accent colour
+- **In-app updates** from this repository's releases
 
-The installer is not code-signed, so Windows may show an "unknown publisher" warning.
+![Theme picker](docs/images/themes.png)
 
-## Build on your own PC
+## Download
 
-Install Rust, Node.js 24, pnpm and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
-From the Tsunagu 0.9.0 release, put these files in place:
+Get both files from the [latest release](https://github.com/frost662/ShioriX/releases/latest).
 
-- `tsunagu-windows-amd64.exe` as `src-tauri/resources/tsunagu.exe`
-- `sandbox.jar` as `src-tauri/resources/sandbox/sandbox.jar`
-- the contents of `runtime-windows-amd64.zip` inside `src-tauri/resources/sandbox/`
+| Platform | File | Requirements |
+|---|---|---|
+| Windows | `ShioriX_<version>_x64-setup.exe` | 64-bit Windows 10 or 11 |
+| Android | `ShioriX.apk` | Android 8.0 or newer, 64-bit ARM |
 
-Then run `pnpm install` and `pnpm tauri build`.
+**Windows:** run the installer. It isn't code-signed, so Windows may show an "unknown publisher" warning.
 
-## Android
+**Android:** open the APK and allow installs from your browser or file manager when asked.
 
-The phone app is in `android-app/`. Run **Build Android APK** in **Actions**, then download `ShioriX-android-apk`.
+## Updating
 
-To get builds that can update each other, add two repository secrets under **Settings > Secrets and variables > Actions**:
-`KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` (key alias `shiorix`). Keep the keystore safe and never commit it.
+ShioriX checks this repository for a newer version when it starts (Android at most twice a day).
+You can also check in **Settings > About**. Your library and settings are kept.
 
-To sync: on the PC open **Settings > Sync** and show the pairing code, then on the phone open **Settings > Sync** and scan it.
-Both devices must be on the same network.
+## Syncing your devices
+
+1. Connect both devices to the same network.
+2. On the PC, open **Settings > Sync** and show the pairing code.
+3. On the phone, open **Settings > Sync** and scan it.
+
+## Releases
+
+Versions follow `major.minor.patch`. What changed in each one is listed in the [changelog](CHANGELOG.md) and on the
+[releases page](https://github.com/frost662/ShioriX/releases). Releases are built by GitHub Actions from the tagged commit.
 
 ## License
 
-Apache 2.0, see `LICENSE` and `NOTICE`.
+Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for attribution.
