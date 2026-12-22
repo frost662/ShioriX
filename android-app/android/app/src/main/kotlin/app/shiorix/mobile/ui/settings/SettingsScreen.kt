@@ -235,7 +235,6 @@ private fun CurrentThemeCard(onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LibraryPage(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -286,6 +285,7 @@ private fun LibraryPage(onBack: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ContentFilterPage(onBack: () -> Unit) {
     val context = LocalContext.current
