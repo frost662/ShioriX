@@ -521,7 +521,7 @@
       "built": "Built",
       "checkForUpdates": "Check for updates",
       "installFromAbout": "Install it from Settings, About.",
-      "updateAvailable": "ShioriX {tag} is available"
+      "updateAvailable": "ShioriX {{tag}} is available"
     },
     "devtools": {
       "secondsAgo": "{{n}}s ago",
