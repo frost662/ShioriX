@@ -8,7 +8,7 @@ The installer bundles the Tsunagu 0.9.0 backend.
 The apps look for new versions only in this repository's **Releases**.
 
 1. Add the two signing secrets (see Android below). This is needed once.
-2. Open **Actions**, choose **Release**, then **Run workflow**, and enter a version higher than the last one (start with `1.2.0`).
+2. Open **Actions**, choose **Release**, then **Run workflow**, and enter a version higher than the last one (start with `1.2.1`).
 3. It builds both apps and publishes `vX.Y.Z` with the Windows installer and `ShioriX.apk`.
 
 Installed apps then offer the update on the next launch (Android checks at most twice a day; **Settings > About** checks on demand).

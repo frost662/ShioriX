@@ -21,7 +21,7 @@ export type ContentTypeFilter = 'all' | 'MANGA' | 'NOVEL' | 'ANIME'
 
 
 export type LibrarySortDir = 'asc' | 'desc'
-export type BuiltinTheme = 'sakura' | 'original' | 'dark' | 'light' | 'light-contrast' | 'midnight' | 'warm'
+export type BuiltinTheme = 'sakura' | 'original' | 'dark' | 'light' | 'light-contrast' | 'midnight' | 'warm' | 'ocean' | 'forest' | 'crimson' | 'violet' | 'lavender'
 export type Theme = BuiltinTheme | string
 
 export interface ThemeTokens {

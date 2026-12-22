@@ -19,6 +19,11 @@
     { id: 'light',    label: 'settings.appearance.themeLight',    description: 'settings.appearance.themeLightDesc',              swatches: ['#f4f2ee','#faf8f4','#2a5a2a','#1a1916'] },
     { id: 'midnight', label: 'settings.appearance.themeMidnight', description: 'settings.appearance.themeMidnightDesc',        swatches: ['#0c1020','#101428','#a8b4e8','#eeeef8'] },
     { id: 'warm',     label: 'settings.appearance.themeWarm',     description: 'settings.appearance.themeWarmDesc',       swatches: ['#16130c','#1c1810','#e0b860','#f5f0e0'] },
+    { id: 'ocean', label: 'settings.appearance.themeOcean', description: 'settings.appearance.themeOceanDesc', swatches: ['#07121a','#0e1f2b','#8fe0ee','#eef9fc'] },
+    { id: 'forest', label: 'settings.appearance.themeForest', description: 'settings.appearance.themeForestDesc', swatches: ['#0b110b','#141f15','#c0e59c','#f1f7ec'] },
+    { id: 'crimson', label: 'settings.appearance.themeCrimson', description: 'settings.appearance.themeCrimsonDesc', swatches: ['#0f0808','#1d0f10','#ffa8ab','#fff3f2'] },
+    { id: 'violet', label: 'settings.appearance.themeViolet', description: 'settings.appearance.themeVioletDesc', swatches: ['#0f0e1c','#1b1931','#cbbdff','#f5f3ff'] },
+    { id: 'lavender', label: 'settings.appearance.themeLavender', description: 'settings.appearance.themeLavenderDesc', swatches: ['#e5dff0','#f8f5fd','#5e3aa6','#171024'] },
   ]
 
   const themeOptions = $derived([

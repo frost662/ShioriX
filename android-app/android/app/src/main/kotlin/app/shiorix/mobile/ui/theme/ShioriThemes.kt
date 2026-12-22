@@ -11,6 +11,11 @@ enum class ShioriThemeId(val label: String) {
     ORIGINAL("Original"),
     SAKURA("Sakura"),
     WARM("Warm"),
+    OCEAN("Ocean"),
+    FOREST("Forest"),
+    CRIMSON("Crimson"),
+    VIOLET("Violet"),
+    LAVENDER("Lavender"),
 }
 
 data class ShioriPalette(
@@ -90,6 +95,46 @@ object ShioriPalettes {
         accent = Color(0xFFD9679F), accentDim = Color(0xFF5A2A4C), accentMuted = Color(0xFF35192F), accentFg = Color(0xFFFFB7D5), accentBright = Color(0xFFF48FBE),
     )
 
+    val Ocean = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF040B10), bgBase = Color(0xFF07121A), bgSurface = Color(0xFF0A1822), bgRaised = Color(0xFF0E1F2B), bgOverlay = Color(0xFF132735), bgSubtle = Color(0xFF193140),
+        borderDim = Color(0xFF16303F), borderBase = Color(0xFF1F4053), borderStrong = Color(0xFF2A536A),
+        textPrimary = Color(0xFFEEF9FC), textSecondary = Color(0xFFCDE4EC), textMuted = Color(0xFF8AADBA), textFaint = Color(0xFF4D6C78),
+        accent = Color(0xFF3AA6B9), accentDim = Color(0xFF134450), accentMuted = Color(0xFF0C2C35), accentFg = Color(0xFF8FE0EE), accentBright = Color(0xFF5CC4D6),
+    )
+
+    val Forest = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF070B07), bgBase = Color(0xFF0B110B), bgSurface = Color(0xFF101810), bgRaised = Color(0xFF141F15), bgOverlay = Color(0xFF1A271B), bgSubtle = Color(0xFF213022),
+        borderDim = Color(0xFF1F2E20), borderBase = Color(0xFF2B3F2C), borderStrong = Color(0xFF3A543B),
+        textPrimary = Color(0xFFF1F7EC), textSecondary = Color(0xFFD5E0CD), textMuted = Color(0xFF98AB90), textFaint = Color(0xFF5A6C54),
+        accent = Color(0xFF7FB05A), accentDim = Color(0xFF2C4420), accentMuted = Color(0xFF1D2D16), accentFg = Color(0xFFC0E59C), accentBright = Color(0xFF9BCC75),
+    )
+
+    val Crimson = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF090505), bgBase = Color(0xFF0F0808), bgSurface = Color(0xFF160B0C), bgRaised = Color(0xFF1D0F10), bgOverlay = Color(0xFF251315), bgSubtle = Color(0xFF2E181A),
+        borderDim = Color(0xFF2E1719), borderBase = Color(0xFF3F2023), borderStrong = Color(0xFF552B2F),
+        textPrimary = Color(0xFFFFF3F2), textSecondary = Color(0xFFECD6D5), textMuted = Color(0xFFB99B9B), textFaint = Color(0xFF745C5D),
+        accent = Color(0xFFD14B55), accentDim = Color(0xFF54191F), accentMuted = Color(0xFF351014), accentFg = Color(0xFFFFA8AB), accentBright = Color(0xFFEE6B73),
+    )
+
+    val Violet = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF0A0914), bgBase = Color(0xFF0F0E1C), bgSurface = Color(0xFF151327), bgRaised = Color(0xFF1B1931), bgOverlay = Color(0xFF22203D), bgSubtle = Color(0xFF2A2749),
+        borderDim = Color(0xFF2A2746), borderBase = Color(0xFF383460), borderStrong = Color(0xFF4A457C),
+        textPrimary = Color(0xFFF5F3FF), textSecondary = Color(0xFFDCD8F2), textMuted = Color(0xFFA39DC4), textFaint = Color(0xFF665F8A),
+        accent = Color(0xFF9B87E8), accentDim = Color(0xFF3A3170), accentMuted = Color(0xFF262050), accentFg = Color(0xFFCBBDFF), accentBright = Color(0xFFB3A0F7),
+    )
+
+    val Lavender = ShioriPalette(
+        isLight = true,
+        bgVoid = Color(0xFFD9D2E6), bgBase = Color(0xFFE5DFF0), bgSurface = Color(0xFFEFEAF7), bgRaised = Color(0xFFF8F5FD), bgOverlay = Color(0xFFFFFFFF), bgSubtle = Color(0xFFE8E2F3),
+        borderDim = Color(0xFFC9BFDC), borderBase = Color(0xFFB3A6CC), borderStrong = Color(0xFF9A8BB8),
+        textPrimary = Color(0xFF171024), textSecondary = Color(0xFF241A36), textMuted = Color(0xFF463A5C), textFaint = Color(0xFF776B8E),
+        accent = Color(0xFF7A55C0), accentDim = Color(0xFFC9B6EE), accentMuted = Color(0xFFE2D8F7), accentFg = Color(0xFF5E3AA6), accentBright = Color(0xFF8B66D4),
+    )
+
     fun of(id: ShioriThemeId): ShioriPalette = when (id) {
         ShioriThemeId.DARK -> Dark
         ShioriThemeId.LIGHT -> Light
@@ -97,6 +142,11 @@ object ShioriPalettes {
         ShioriThemeId.ORIGINAL -> Original
         ShioriThemeId.WARM -> Warm
         ShioriThemeId.SAKURA -> Sakura
+        ShioriThemeId.OCEAN -> Ocean
+        ShioriThemeId.FOREST -> Forest
+        ShioriThemeId.CRIMSON -> Crimson
+        ShioriThemeId.VIOLET -> Violet
+        ShioriThemeId.LAVENDER -> Lavender
     }
 }
 
