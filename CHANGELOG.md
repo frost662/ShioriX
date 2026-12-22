@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.3
+
+- Ten new vibrant themes: Neon, Sunset, Aurora, Sapphire, Grape, Emerald, Ruby, Bubblegum, Citrus and Sky.
+- Downloaded update files are now deleted after the update is installed.
+
 ## 1.2.2
 
 - Fixed: the update notice now shows the new version number.

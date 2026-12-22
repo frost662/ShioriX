@@ -46,6 +46,23 @@ fn parse_version(tag: &str) -> Option<[u64; 3]> {
     parts.next().is_none().then_some(out)
 }
 
+/// The version of a downloaded installer, from its file name.
+fn installer_version(name: &str) -> Option<[u64; 3]> {
+    parse_version(name.strip_prefix("ShioriX_")?.strip_suffix(INSTALLER_SUFFIX)?)
+}
+
+/// Deletes downloaded installers that are already installed. One still open stays until the next launch.
+pub fn remove_old_installers(current: &str) {
+    let (Some(current), Ok(files)) = (parse_version(current), std::fs::read_dir(std::env::temp_dir())) else {
+        return;
+    };
+    for file in files.flatten() {
+        if file.file_name().to_str().and_then(installer_version).is_some_and(|v| v <= current) {
+            let _ = std::fs::remove_file(file.path());
+        }
+    }
+}
+
 fn installer(release: &Release) -> Option<&Asset> {
     let prefix = format!("https://github.com/{REPO}/releases/download/");
     release.assets.iter().find(|a| {
@@ -179,6 +196,13 @@ mod tests {
 
     fn pick(releases: Vec<Release>, current: &str) -> Option<String> {
         newest(releases, current).map(|r| r.tag_name)
+    }
+
+    #[test]
+    fn recognises_only_its_own_installers() {
+        assert_eq!(installer_version(&format!("ShioriX_1.2.3{INSTALLER_SUFFIX}")), Some([1, 2, 3]));
+        assert_eq!(installer_version(&format!("Other_1.2.3{INSTALLER_SUFFIX}")), None);
+        assert_eq!(installer_version("ShioriX_notes.txt"), None);
     }
 
     #[test]

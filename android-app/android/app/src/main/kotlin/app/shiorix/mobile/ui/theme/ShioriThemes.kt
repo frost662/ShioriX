@@ -16,6 +16,16 @@ enum class ShioriThemeId(val label: String) {
     CRIMSON("Crimson"),
     VIOLET("Violet"),
     LAVENDER("Lavender"),
+    NEON("Neon"),
+    SUNSET("Sunset"),
+    AURORA("Aurora"),
+    SAPPHIRE("Sapphire"),
+    GRAPE("Grape"),
+    EMERALD("Emerald"),
+    RUBY("Ruby"),
+    BUBBLEGUM("Bubblegum"),
+    CITRUS("Citrus"),
+    SKY("Sky"),
 }
 
 data class ShioriPalette(
@@ -135,6 +145,86 @@ object ShioriPalettes {
         accent = Color(0xFF7A55C0), accentDim = Color(0xFFC9B6EE), accentMuted = Color(0xFFE2D8F7), accentFg = Color(0xFF5E3AA6), accentBright = Color(0xFF8B66D4),
     )
 
+    val Neon = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF07030F), bgBase = Color(0xFF0D0620), bgSurface = Color(0xFF150A30), bgRaised = Color(0xFF1C0E40), bgOverlay = Color(0xFF261352), bgSubtle = Color(0xFF301A66),
+        borderDim = Color(0xFF3A1F7A), borderBase = Color(0xFF4D2AA0), borderStrong = Color(0xFF6A3AD6),
+        textPrimary = Color(0xFFFFFFFF), textSecondary = Color(0xFFE6DCFF), textMuted = Color(0xFFB4A3E8), textFaint = Color(0xFF7C6AB5),
+        accent = Color(0xFFFF2BD6), accentDim = Color(0xFF6E0F5C), accentMuted = Color(0xFF420A3A), accentFg = Color(0xFFFF8AE8), accentBright = Color(0xFFFF5CE0),
+    )
+
+    val Sunset = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF130716), bgBase = Color(0xFF1D0B20), bgSurface = Color(0xFF2A102B), bgRaised = Color(0xFF371536), bgOverlay = Color(0xFF451B41), bgSubtle = Color(0xFF55224D),
+        borderDim = Color(0xFF5A2450), borderBase = Color(0xFF753062), borderStrong = Color(0xFF99407A),
+        textPrimary = Color(0xFFFFF4EC), textSecondary = Color(0xFFFFDCC8), textMuted = Color(0xFFD9A395), textFaint = Color(0xFF9C6B6C),
+        accent = Color(0xFFFF7A3D), accentDim = Color(0xFF7A2F14), accentMuted = Color(0xFF4D1E10), accentFg = Color(0xFFFFB27A), accentBright = Color(0xFFFF955C),
+    )
+
+    val Aurora = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF030D14), bgBase = Color(0xFF061622), bgSurface = Color(0xFF0A2030), bgRaised = Color(0xFF0E2A3F), bgOverlay = Color(0xFF13354E), bgSubtle = Color(0xFF19425F),
+        borderDim = Color(0xFF1B4A66), borderBase = Color(0xFF246187), borderStrong = Color(0xFF3180A8),
+        textPrimary = Color(0xFFEFFFFB), textSecondary = Color(0xFFCCF5EA), textMuted = Color(0xFF8FC4C0), textFaint = Color(0xFF578A8C),
+        accent = Color(0xFF2EF2B0), accentDim = Color(0xFF0D6B50), accentMuted = Color(0xFF0A4536), accentFg = Color(0xFF8CFFD6), accentBright = Color(0xFF58FFC4),
+    )
+
+    val Sapphire = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF040822), bgBase = Color(0xFF071033), bgSurface = Color(0xFF0B1847), bgRaised = Color(0xFF10215C), bgOverlay = Color(0xFF162B72), bgSubtle = Color(0xFF1E378A),
+        borderDim = Color(0xFF22409A), borderBase = Color(0xFF2D55C4), borderStrong = Color(0xFF3D6FF0),
+        textPrimary = Color(0xFFF4F7FF), textSecondary = Color(0xFFD6E0FF), textMuted = Color(0xFF9FB0E8), textFaint = Color(0xFF6A7AB5),
+        accent = Color(0xFF3D8BFF), accentDim = Color(0xFF123F8F), accentMuted = Color(0xFF0D2A63), accentFg = Color(0xFFA3C8FF), accentBright = Color(0xFF6AA6FF),
+    )
+
+    val Grape = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF11041C), bgBase = Color(0xFF1A0729), bgSurface = Color(0xFF250B3B), bgRaised = Color(0xFF30104C), bgOverlay = Color(0xFF3D1560), bgSubtle = Color(0xFF4B1B75),
+        borderDim = Color(0xFF521F80), borderBase = Color(0xFF6B29A6), borderStrong = Color(0xFF8A37D4),
+        textPrimary = Color(0xFFFBF4FF), textSecondary = Color(0xFFEAD6FB), textMuted = Color(0xFFBD9BD9), textFaint = Color(0xFF85649F),
+        accent = Color(0xFFB5E827), accentDim = Color(0xFF4A6108), accentMuted = Color(0xFF304004), accentFg = Color(0xFFD9FF70), accentBright = Color(0xFFC8F545),
+    )
+
+    val Emerald = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF02110C), bgBase = Color(0xFF041A13), bgSurface = Color(0xFF07261C), bgRaised = Color(0xFF0A3325), bgOverlay = Color(0xFF0F412F), bgSubtle = Color(0xFF14503A),
+        borderDim = Color(0xFF175C43), borderBase = Color(0xFF1F7857), borderStrong = Color(0xFF2A9B70),
+        textPrimary = Color(0xFFF0FFF8), textSecondary = Color(0xFFD0F5E3), textMuted = Color(0xFF93C7AE), textFaint = Color(0xFF5C8D77),
+        accent = Color(0xFF14D98B), accentDim = Color(0xFF076B45), accentMuted = Color(0xFF05472E), accentFg = Color(0xFF7DFFC6), accentBright = Color(0xFF36F0A6),
+    )
+
+    val Ruby = ShioriPalette(
+        isLight = false,
+        bgVoid = Color(0xFF14030A), bgBase = Color(0xFF1F0510), bgSurface = Color(0xFF2D0818), bgRaised = Color(0xFF3B0C20), bgOverlay = Color(0xFF4A102A), bgSubtle = Color(0xFF5C1535),
+        borderDim = Color(0xFF66183A), borderBase = Color(0xFF85204B), borderStrong = Color(0xFFAD2A61),
+        textPrimary = Color(0xFFFFF2F6), textSecondary = Color(0xFFFFD6E2), textMuted = Color(0xFFD696AA), textFaint = Color(0xFF9B6175),
+        accent = Color(0xFFFF2E6E), accentDim = Color(0xFF7D0F31), accentMuted = Color(0xFF520A21), accentFg = Color(0xFFFF8FB0), accentBright = Color(0xFFFF5A8C),
+    )
+
+    val Bubblegum = ShioriPalette(
+        isLight = true,
+        bgVoid = Color(0xFFFFC9E3), bgBase = Color(0xFFFFDAEC), bgSurface = Color(0xFFFFE8F4), bgRaised = Color(0xFFFFF5FA), bgOverlay = Color(0xFFFFFFFF), bgSubtle = Color(0xFFFFE0EF),
+        borderDim = Color(0xFFFFBCDC), borderBase = Color(0xFFFF98C9), borderStrong = Color(0xFFF06AAE),
+        textPrimary = Color(0xFF2B0A1F), textSecondary = Color(0xFF4A1537), textMuted = Color(0xFF7A3A63), textFaint = Color(0xFFA8698F),
+        accent = Color(0xFFE0218A), accentDim = Color(0xFFFFA8D4), accentMuted = Color(0xFFFFD6EB), accentFg = Color(0xFFA30F62), accentBright = Color(0xFFF0409C),
+    )
+
+    val Citrus = ShioriPalette(
+        isLight = true,
+        bgVoid = Color(0xFFFFE3A3), bgBase = Color(0xFFFFEDC2), bgSurface = Color(0xFFFFF4DA), bgRaised = Color(0xFFFFFBEE), bgOverlay = Color(0xFFFFFFFF), bgSubtle = Color(0xFFFFEEC9),
+        borderDim = Color(0xFFFFD98A), borderBase = Color(0xFFFFC24D), borderStrong = Color(0xFFEDA21F),
+        textPrimary = Color(0xFF2A1700), textSecondary = Color(0xFF472A05), textMuted = Color(0xFF705022), textFaint = Color(0xFF9C8055),
+        accent = Color(0xFFF07800), accentDim = Color(0xFFFFC266), accentMuted = Color(0xFFFFE3B3), accentFg = Color(0xFF8F4300), accentBright = Color(0xFFFF8C1A),
+    )
+
+    val Sky = ShioriPalette(
+        isLight = true,
+        bgVoid = Color(0xFFBFE6FF), bgBase = Color(0xFFD2EDFF), bgSurface = Color(0xFFE3F4FF), bgRaised = Color(0xFFF3FBFF), bgOverlay = Color(0xFFFFFFFF), bgSubtle = Color(0xFFDAF0FF),
+        borderDim = Color(0xFFACDCFA), borderBase = Color(0xFF7CC6F5), borderStrong = Color(0xFF45A8E8),
+        textPrimary = Color(0xFF04192E), textSecondary = Color(0xFF0D2D4D), textMuted = Color(0xFF34587A), textFaint = Color(0xFF6888A5),
+        accent = Color(0xFF0084E8), accentDim = Color(0xFF94D0FF), accentMuted = Color(0xFFCDEAFF), accentFg = Color(0xFF00589E), accentBright = Color(0xFF1A9BFF),
+    )
+
     fun of(id: ShioriThemeId): ShioriPalette = when (id) {
         ShioriThemeId.DARK -> Dark
         ShioriThemeId.LIGHT -> Light
@@ -147,6 +237,16 @@ object ShioriPalettes {
         ShioriThemeId.CRIMSON -> Crimson
         ShioriThemeId.VIOLET -> Violet
         ShioriThemeId.LAVENDER -> Lavender
+        ShioriThemeId.NEON -> Neon
+        ShioriThemeId.SUNSET -> Sunset
+        ShioriThemeId.AURORA -> Aurora
+        ShioriThemeId.SAPPHIRE -> Sapphire
+        ShioriThemeId.GRAPE -> Grape
+        ShioriThemeId.EMERALD -> Emerald
+        ShioriThemeId.RUBY -> Ruby
+        ShioriThemeId.BUBBLEGUM -> Bubblegum
+        ShioriThemeId.CITRUS -> Citrus
+        ShioriThemeId.SKY -> Sky
     }
 }
 

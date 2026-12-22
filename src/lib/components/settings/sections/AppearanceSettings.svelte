@@ -24,6 +24,16 @@
     { id: 'crimson', label: 'settings.appearance.themeCrimson', description: 'settings.appearance.themeCrimsonDesc', swatches: ['#0f0808','#1d0f10','#ffa8ab','#fff3f2'] },
     { id: 'violet', label: 'settings.appearance.themeViolet', description: 'settings.appearance.themeVioletDesc', swatches: ['#0f0e1c','#1b1931','#cbbdff','#f5f3ff'] },
     { id: 'lavender', label: 'settings.appearance.themeLavender', description: 'settings.appearance.themeLavenderDesc', swatches: ['#e5dff0','#f8f5fd','#5e3aa6','#171024'] },
+    { id: 'neon', label: 'settings.appearance.themeNeon', description: 'settings.appearance.themeNeonDesc', swatches: ['#0d0620','#1c0e40','#ff8ae8','#ffffff'] },
+    { id: 'sunset', label: 'settings.appearance.themeSunset', description: 'settings.appearance.themeSunsetDesc', swatches: ['#1d0b20','#371536','#ffb27a','#fff4ec'] },
+    { id: 'aurora', label: 'settings.appearance.themeAurora', description: 'settings.appearance.themeAuroraDesc', swatches: ['#061622','#0e2a3f','#8cffd6','#effffb'] },
+    { id: 'sapphire', label: 'settings.appearance.themeSapphire', description: 'settings.appearance.themeSapphireDesc', swatches: ['#071033','#10215c','#a3c8ff','#f4f7ff'] },
+    { id: 'grape', label: 'settings.appearance.themeGrape', description: 'settings.appearance.themeGrapeDesc', swatches: ['#1a0729','#30104c','#d9ff70','#fbf4ff'] },
+    { id: 'emerald', label: 'settings.appearance.themeEmerald', description: 'settings.appearance.themeEmeraldDesc', swatches: ['#041a13','#0a3325','#7dffc6','#f0fff8'] },
+    { id: 'ruby', label: 'settings.appearance.themeRuby', description: 'settings.appearance.themeRubyDesc', swatches: ['#1f0510','#3b0c20','#ff8fb0','#fff2f6'] },
+    { id: 'bubblegum', label: 'settings.appearance.themeBubblegum', description: 'settings.appearance.themeBubblegumDesc', swatches: ['#ffdaec','#fff5fa','#a30f62','#2b0a1f'] },
+    { id: 'citrus', label: 'settings.appearance.themeCitrus', description: 'settings.appearance.themeCitrusDesc', swatches: ['#ffedc2','#fffbee','#8f4300','#2a1700'] },
+    { id: 'sky', label: 'settings.appearance.themeSky', description: 'settings.appearance.themeSkyDesc', swatches: ['#d2edff','#f3fbff','#00589e','#04192e'] },
   ]
 
   const themeOptions = $derived([

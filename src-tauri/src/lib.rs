@@ -121,6 +121,8 @@ pub fn run() {
         ])
         .setup(|app| {
             start_instance_listener(app.handle().clone());
+            let version = app.package_info().version.to_string();
+            std::thread::spawn(move || commands::updater::remove_old_installers(&version));
             if let Some(win) = app.get_webview_window("main") {
                 webview_recovery::install(&win);
             }

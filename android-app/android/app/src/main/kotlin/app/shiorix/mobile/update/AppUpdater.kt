@@ -72,7 +72,16 @@ object AppUpdater {
         prefs(context).getLong("checkedAt", 0L).takeIf { it > 0 }
 
     /** Background check, at most twice a day. */
+    /** Deletes downloaded APKs that are already installed, and unfinished downloads. */
+    private fun removeOldDownloads(context: Context) {
+        File(context.cacheDir, "updates").listFiles()?.forEach { file ->
+            val version = file.name.removePrefix("shiorix-").removeSuffix(".apk")
+            if (file.name.endsWith(".part") || !isNewer(version, BuildConfig.VERSION_NAME)) file.delete()
+        }
+    }
+
     suspend fun checkQuietly(context: Context) {
+        withContext(Dispatchers.IO) { removeOldDownloads(context) }
         if (!enabled) return
         val last = lastCheckedAt(context) ?: 0L
         if (System.currentTimeMillis() - last < CHECK_EVERY_MS) {
