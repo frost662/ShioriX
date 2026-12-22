@@ -49,6 +49,8 @@ sealed interface UpdateState {
 object AppUpdater {
     private const val TAG = "AppUpdater"
     private const val DOWNLOADS = "https://github.com/frost662/ShioriX/releases/download/"
+    private const val LATEST_PAGE = "https://github.com/frost662/ShioriX/releases/latest"
+    private const val TAG_PAGE = "https://github.com/frost662/ShioriX/releases/tag/"
     private const val APK_NAME = "ShioriX.apk"
     private val VERSION_TAG = Regex("""v?\d+\.\d+\.\d+""")
     private const val RELEASES = "https://api.github.com/repos/frost662/ShioriX/releases?per_page=100"
@@ -131,9 +133,27 @@ object AppUpdater {
         val request = Request.Builder().url(RELEASES).header("Accept", "application/vnd.github+json").build()
         network.appClient.newCall(request).execute().use { response ->
             if (response.code == 404) return null
+            // GitHub limits anonymous API calls per internet address, which phones often share.
+            if (response.code == 403 || response.code == 429) return fetchFromReleasePage()
             if (!response.isSuccessful) throw IOException("GitHub returned HTTP ${response.code}")
             return newestRelease(response.body.string())
         }
+    }
+
+    /** The "latest release" page redirects to its tag and isn't rate limited; it carries no notes or size. */
+    private fun fetchFromReleasePage(): AppRelease? {
+        val client = network.appClient.newBuilder().followRedirects(false).build()
+        client.newCall(Request.Builder().url(LATEST_PAGE).head().build()).execute().use { response ->
+            if (!response.isRedirect) throw IOException("GitHub returned HTTP ${response.code}")
+            return releaseAt(response.header("Location").orEmpty())
+        }
+    }
+
+    internal fun releaseAt(location: String): AppRelease? {
+        if (!location.startsWith(TAG_PAGE)) return null
+        val tag = location.removePrefix(TAG_PAGE)
+        if (!VERSION_TAG.matches(tag)) return null
+        return AppRelease(version = tag.removePrefix("v"), notes = "", pageUrl = location, apkUrl = "$DOWNLOADS$tag/$APK_NAME", apkSize = -1L)
     }
 
     /** Test builds and anything else not tagged like a version are ignored, as are drafts and prereleases. */

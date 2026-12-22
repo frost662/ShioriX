@@ -39,4 +39,12 @@ class AppUpdaterTest {
         val body = "[${release("v2.0.0").replace("frost662/ShioriX", "someone/else")}]"
         assertNull(AppUpdater.newestRelease(body))
     }
+
+    @Test
+    fun readsTheVersionFromTheLatestReleasePage() {
+        val page = "https://github.com/frost662/ShioriX/releases/tag/v1.2.5"
+        assertEquals("1.2.5", AppUpdater.releaseAt(page)?.version)
+        assertNull(AppUpdater.releaseAt(page.replace("frost662", "someone")))
+        assertNull(AppUpdater.releaseAt("https://github.com/frost662/ShioriX/releases/tag/android-3"))
+    }
 }

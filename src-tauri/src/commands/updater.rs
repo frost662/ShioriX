@@ -90,6 +90,42 @@ fn client() -> Result<tauri_plugin_http::reqwest::Client, String> {
         .map_err(|e| e.to_string())
 }
 
+/// The "latest release" page redirects to its tag and isn't rate limited; it carries no notes or size.
+async fn from_release_page() -> Result<Option<Release>, String> {
+    let resp = tauri_plugin_http::reqwest::Client::builder()
+        .user_agent("ShioriX")
+        .redirect(tauri_plugin_http::reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?
+        .head(format!("https://github.com/{REPO}/releases/latest"))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_redirection() {
+        return Err(format!("GitHub returned {}", resp.status()));
+    }
+    Ok(resp.headers().get("location").and_then(|l| l.to_str().ok()).and_then(release_at))
+}
+
+fn release_at(location: &str) -> Option<Release> {
+    let tag = location.strip_prefix(&format!("https://github.com/{REPO}/releases/tag/"))?;
+    let [major, minor, patch] = parse_version(tag)?;
+    let name = format!("ShioriX_{major}.{minor}.{patch}{INSTALLER_SUFFIX}");
+    Some(Release {
+        tag_name: tag.to_string(),
+        body: None,
+        html_url: location.to_string(),
+        draft: false,
+        prerelease: false,
+        assets: vec![Asset {
+            browser_download_url: format!("https://github.com/{REPO}/releases/download/{tag}/{name}"),
+            name,
+            size: 0,
+        }],
+    })
+}
+
 async fn find_update(app: &tauri::AppHandle) -> Result<Option<Release>, String> {
     let resp = client()?
         .get(format!("https://api.github.com/repos/{REPO}/releases?per_page=100"))
@@ -97,12 +133,17 @@ async fn find_update(app: &tauri::AppHandle) -> Result<Option<Release>, String> 
         .send()
         .await
         .map_err(|e| e.to_string())?;
+    let current = app.package_info().version.to_string();
+    // GitHub limits anonymous API calls per internet address.
+    if matches!(resp.status().as_u16(), 403 | 429) {
+        return Ok(newest(from_release_page().await?.into_iter().collect(), &current));
+    }
     if !resp.status().is_success() {
         return Err(format!("GitHub API returned {}", resp.status()));
     }
     let releases: Vec<Release> = serde_json::from_str(&resp.text().await.map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
-    Ok(newest(releases, &app.package_info().version.to_string()))
+    Ok(newest(releases, &current))
 }
 
 #[tauri::command]
@@ -147,6 +188,9 @@ pub async fn download_update(app: tauri::AppHandle) -> Result<(), String> {
             return Err(format!("Installer download returned {}", resp.status()));
         }
 
+        // The release page fallback doesn't know the size, so take the server's.
+        let total = if asset.size > 0 { asset.size } else { resp.content_length().unwrap_or(0) };
+
         // Built from the version, not the asset name, so it always stays inside the temp folder.
         let version = parse_version(&release.tag_name).ok_or("Bad release tag")?;
         let path = std::env::temp_dir().join(format!(
@@ -158,12 +202,12 @@ pub async fn download_update(app: tauri::AppHandle) -> Result<(), String> {
         while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
             file.write_all(&chunk).map_err(|e| e.to_string())?;
             downloaded += chunk.len() as u64;
-            let _ = app.emit("update-progress", Progress { downloaded, total: asset.size });
+            let _ = app.emit("update-progress", Progress { downloaded, total });
         }
         drop(file);
-        if downloaded != asset.size {
+        if total == 0 || downloaded != total {
             let _ = std::fs::remove_file(&path);
-            return Err(format!("Installer download incomplete ({downloaded} of {} bytes)", asset.size));
+            return Err(format!("Installer download incomplete ({downloaded} of {total} bytes)"));
         }
 
         *PENDING_INSTALLER.lock().map_err(|e| e.to_string())? = Some(path);
@@ -203,6 +247,13 @@ mod tests {
         assert_eq!(installer_version(&format!("ShioriX_1.2.3{INSTALLER_SUFFIX}")), Some([1, 2, 3]));
         assert_eq!(installer_version(&format!("Other_1.2.3{INSTALLER_SUFFIX}")), None);
         assert_eq!(installer_version("ShioriX_notes.txt"), None);
+    }
+
+    #[test]
+    fn reads_the_version_from_the_latest_release_page() {
+        let page = format!("https://github.com/{REPO}/releases/tag/v1.2.5");
+        assert_eq!(pick(release_at(&page).into_iter().collect(), "1.2.4"), Some("v1.2.5".into()));
+        assert!(release_at("https://github.com/someone/else/releases/tag/v9.0.0").is_none());
     }
 
     #[test]

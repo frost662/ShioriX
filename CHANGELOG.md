@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5
+
+- Fixed: checking for updates no longer fails with "HTTP 403" when GitHub's request limit is reached.
+
 ## 1.2.4
 
 - Manga, novel and anime folders now stay in their own section.
