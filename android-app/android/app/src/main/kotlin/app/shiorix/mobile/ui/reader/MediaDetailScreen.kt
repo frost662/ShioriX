@@ -1,5 +1,7 @@
 package app.shiorix.mobile.ui.reader
 
+import app.shiorix.mobile.library.createFolderFor
+import app.shiorix.mobile.library.FolderSections
 import app.shiorix.mobile.ui.components.SkeletonDetail
 import app.shiorix.mobile.ui.components.pressable
 import android.content.Context
@@ -694,7 +696,9 @@ fun MediaDetailScreen(
         ModalBottomSheet(onDismissRequest = { folderSheet = false }, sheetState = sheetState, containerColor = colors.bgSurface) {
             SheetBody(media.title) {
                 FolderPicker(
-                    folders = folders,
+                    folders = folders.filter {
+                        it.id in memberOf || !FolderSections.separate(context) || it.contentTypes.isEmpty() || media.contentType in it.contentTypes
+                    },
                     memberOf = memberOf,
                     onToggle = { folder, member ->
                         scope.launch {
@@ -702,7 +706,7 @@ fun MediaDetailScreen(
                             refreshLocal()
                         }
                     },
-                    onCreate = { name -> scope.launch { repo.createFolder(name)?.let { repo.addToFolder(originId, mediaId, it) }; refreshLocal() } },
+                    onCreate = { name -> scope.launch { repo.createFolderFor(context, name, media.contentType)?.let { repo.addToFolder(originId, mediaId, it) }; refreshLocal() } },
                 )
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.borderDim))
                 SheetRow("Remove from library", selected = false, icon = R.drawable.ph_trash_light, danger = true) {

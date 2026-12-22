@@ -22,6 +22,9 @@ interface LibraryStore {
     /** The new folder's id, or null when it couldn't be created. */
     suspend fun createFolder(name: String): Long?
     suspend fun renameFolder(id: Long, name: String)
+
+    /** Assigns a folder to sections; an empty set unassigns it. */
+    suspend fun setFolderTypes(id: Long, types: Set<MediaContentType>) = Unit
     suspend fun deleteFolder(id: Long)
 
     /** Moves a folder [delta] places along the tab order. */
@@ -66,3 +69,7 @@ object Libraries {
     fun forOrigin(context: Context, originId: String): LibraryStore =
         if (ServerOrigin.isServer(originId)) ServerLibrary(context) else CoreLibrary(context)
 }
+
+/** Makes a folder that, when folders are kept apart, belongs to [type]'s section. */
+suspend fun LibraryStore.createFolderFor(context: Context, name: String, type: MediaContentType?): Long? =
+    createFolder(name)?.also { if (type != null && FolderSections.separate(context)) setFolderTypes(it, setOf(type)) }

@@ -242,6 +242,7 @@ export interface Settings {
 	automationDefaults?: Partial<MangaPrefs>
 	libraryShowAllInSaved?: boolean
 	libraryHideCompletedInSaved?: boolean
+	libraryFoldersBySection?: boolean
 	readerContainerized?: boolean
 	lastRunVersion?: string
 	hasOnboarded?: boolean

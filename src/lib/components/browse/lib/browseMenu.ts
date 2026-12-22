@@ -16,13 +16,13 @@ function failed(title: string) {
 async function newFolderWith(m: Manga) {
   const name = await askFolderName();
   if (!name) return;
-  try { await setInFolder(m.id, (await createFolder(name)).id, true); }
+  try { await setInFolder(m.id, (await createFolder(name, m.contentType)).id, true); }
   catch (e) { failed(t("series.detail.folderFailed"))(e); }
 }
 
 export function browseMenu(m: Manga, onPreview: () => void): MenuEntry[] {
   const inFolders = new Set(foldersOf(m.id).map((f) => f.id));
-  const folderEntries = libraryState.visibleFolders.map((f): MenuEntry => ({
+  const folderEntries = libraryState.foldersFor(m.contentType).filter((f) => !libraryState.hiddenTabs.has(f.id)).map((f): MenuEntry => ({
     label:   inFolders.has(f.id) ? t("library.menu.removeFromFolder", { folder: f.name }) : f.name,
     icon:    FolderIcon,
     onClick: () => setInFolder(m.id, f.id, !inFolders.has(f.id)).catch(failed(t("series.detail.folderFailed"))),

@@ -22,6 +22,8 @@ data class FolderEntity(
     val id: Long = 0,
     val name: String,
     val sortOrder: Int = 0,
+    /** The sections it is assigned to; empty when unassigned. */
+    val contentTypes: Set<MediaContentType> = emptySet(),
 )
 
 data class LibraryFolderCrossRef(

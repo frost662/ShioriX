@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { libraryState, loadLibrary, setFolderContentTypes } from '#lib/state/library.svelte.ts'
+  import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
   import { homeState } from '#lib/state/home.svelte.ts'
   import type { Settings, LibraryCardSize } from '#lib/types/settings.ts'
@@ -14,6 +17,19 @@
   const cardSize = $derived(settingsState.settings.libraryCardSize ?? 'medium')
 
   const SORT_DIR_OPTIONS: [Settings['chapterSortDir'], MessageKey][] = [['desc','settings.library.sortNewest'],['asc','settings.library.sortOldest']]
+
+  const SECTIONS: [ContentType, MessageKey][] = [
+    ['MANGA', 'nav.contentManga'], ['NOVEL', 'nav.contentNovels'], ['ANIME', 'nav.contentAnime'],
+  ]
+  const bySection     = $derived(settingsState.settings.libraryFoldersBySection ?? true)
+  const customFolders = $derived(libraryState.folders.filter(f => f.kind === 'custom'))
+
+  function toggleSection(f: Folder, type: ContentType) {
+    const types = f.contentTypes ?? []
+    void setFolderContentTypes(f, types.includes(type) ? types.filter(x => x !== type) : [...types, type])
+  }
+
+  onMount(() => { void loadLibrary() })
 
   function clearHistory() {
     historyState.clearHistory()
@@ -35,6 +51,27 @@
       {#if settingsState.settings.libraryShowAllInSaved ?? true}
         <SettingToggle label={t('settings.library.hideCompleted')} desc={t('settings.library.hideCompletedDesc')} checked={settingsState.settings.libraryHideCompletedInSaved ?? false} aria={t('settings.library.hideCompletedAria')} onchange={(v) => updateSettings({ libraryHideCompletedInSaved: v })} />
       {/if}
+    </div>
+  </div>
+
+  <div class="s-section">
+    <p class="s-section-title">{t('settings.library.foldersTitle')}</p>
+    <div class="s-section-body">
+      <SettingToggle label={t('settings.library.bySection')} desc={t('settings.library.bySectionDesc')} checked={bySection} onchange={(v) => updateSettings({ libraryFoldersBySection: v })} />
+      {#each customFolders as folder (folder.id)}
+        <div class="s-row">
+          <div class="s-row-info">
+            <span class="s-label">{folder.name}</span>
+            {#if !folder.contentTypes?.length}<span class="s-desc">{t(bySection ? 'settings.library.unassigned' : 'settings.library.unassignedShared')}</span>{/if}
+          </div>
+          <div style="display:flex;gap:6px">
+            {#each SECTIONS as [type, label]}
+              {@const on = folder.contentTypes?.includes(type) ?? false}
+              <button class="s-btn" class:s-btn-accent={on} aria-pressed={on} onclick={() => toggleSection(folder, type)}>{t(label)}</button>
+            {/each}
+          </div>
+        </div>
+      {/each}
     </div>
   </div>
 

@@ -417,7 +417,7 @@
   async function createNewFolder(name: string) {
     if (!name || !mediaId) return
     try {
-      const folder = await createFolder(name)
+      const folder = await createFolder(name, manga?.contentType)
       await setInFolder(mediaId, folder.id, true)
     } catch (e) {
       errorToast(t('series.detail.folderFailed'), e)
@@ -476,7 +476,7 @@
       {scanlatorForce}
       {chapterShow}
       anime={manga?.contentType === 'ANIME'}
-      allFolders={libraryState.folders}
+      allFolders={libraryState.foldersFor(manga?.contentType)}
       {mangaFolders}
       catsLoading={libraryState.loading}
       {refreshing}

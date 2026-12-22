@@ -171,7 +171,7 @@
     const name = newFolderName.trim();
     if (!name || !mangaId) return;
     try {
-      const folder = await createFolder(name);
+      const folder = await createFolder(name, displayManga?.contentType);
       await setInFolder(mangaId, folder.id, true);
     } catch (e) {
       errorToast(t("series.detail.folderFailed"), e);
@@ -238,12 +238,12 @@
             <div class="folder-menu">
               {#if libraryState.loading}
                 <p class="folder-empty">{t("common.loading")}</p>
-              {:else if libraryState.folders.length === 0 && !creatingFolder}
+              {:else if libraryState.foldersFor(displayManga?.contentType).length === 0 && !creatingFolder}
                 <p class="folder-empty">{t("series.actions.noFolders")}</p>
               {/if}
-              {#if libraryState.folders.length > 0}
+              {#if libraryState.foldersFor(displayManga?.contentType).length > 0}
                 <div class="folder-list">
-                  {#each libraryState.folders as folder}
+                  {#each libraryState.foldersFor(displayManga?.contentType) as folder}
                     {@const isIn = mangaFolders.some((f) => f.id === folder.id)}
                     <button class="folder-item" class:folder-item-on={isIn} onclick={() => toggleFolder(folder)}>
                       <Folder size={12} weight={isIn ? "fill" : "light"} />

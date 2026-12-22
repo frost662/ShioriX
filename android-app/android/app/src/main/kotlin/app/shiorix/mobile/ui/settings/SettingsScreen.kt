@@ -1,5 +1,10 @@
 package app.shiorix.mobile.ui.settings
 
+import androidx.compose.runtime.mutableIntStateOf
+import app.shiorix.mobile.backend.MediaContentType
+import app.shiorix.mobile.library.Libraries
+import app.shiorix.mobile.library.FolderEntity
+import app.shiorix.mobile.library.FolderSections
 import app.shiorix.mobile.update.AppUpdater
 import app.shiorix.mobile.ui.components.pressable
 import android.content.Intent
@@ -92,6 +97,7 @@ private sealed interface Page {
     data object Root : Page
     data object Appearance : Page
     data class ThemeEditor(val id: String?) : Page
+    data object Library : Page
     data object Content : Page
     data object Trackers : Page
     data object Server : Page
@@ -113,6 +119,7 @@ fun SettingsScreen(onOpenExtensions: () -> Unit = {}) {
             Page.Root -> SettingsRoot(onOpen = { page = it }, onOpenExtensions = onOpenExtensions)
             Page.Appearance -> AppearancePage(onBack = toRoot, onEditTheme = { page = Page.ThemeEditor(it) })
             is Page.ThemeEditor -> ThemeEditorPage(p.id, onBack = { page = Page.Appearance })
+            Page.Library -> LibraryPage(onBack = toRoot)
             Page.Content -> ContentFilterPage(onBack = toRoot)
             Page.Trackers -> TrackersPage(onBack = toRoot)
             Page.Server -> ServerPage(onBack = toRoot)
@@ -155,6 +162,8 @@ private fun SettingsRoot(onOpen: (Page) -> Unit, onOpenExtensions: () -> Unit) {
             item {
                 SettingsGroup("Preferences") {
                     SettingsRow("Appearance", icon = R.drawable.ph_paint_brush_light, value = ThemeController.nameFor(ThemeController.selectedId), chevron = true) { onOpen(Page.Appearance) }
+                    GroupDivider()
+                    SettingsRow("Library", icon = R.drawable.ph_folder_simple_light, chevron = true) { onOpen(Page.Library) }
                     GroupDivider()
                     SettingsRow(
                         "Content filter",
@@ -227,6 +236,56 @@ private fun CurrentThemeCard(onClick: () -> Unit) {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LibraryPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val colors = ShioriTheme.colors
+    val scope = rememberCoroutineScope()
+    val repo = remember { Libraries.active(context) }
+    var separate by remember { mutableStateOf(FolderSections.separate(context)) }
+    var folders by remember { mutableStateOf(emptyList<FolderEntity>()) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reload) {
+        folders = runCatching { repo.getFolders() }.onFailure { Log.w("SettingsScreen", "listing folders", it) }.getOrDefault(folders)
+    }
+
+    SettingsPage("Library", onBack = onBack) {
+        item {
+            SettingsGroup("Folders") {
+                SettingsToggleRow(
+                    "Keep folders separate",
+                    checked = separate,
+                    onCheckedChange = { separate = it; FolderSections.setSeparate(context, it) },
+                    subtitle = "Manga, novel and anime folders only appear in their own section",
+                )
+            }
+        }
+        if (folders.isNotEmpty()) {
+            item {
+                SettingsGroup("Sections", footer = "An unassigned folder shows ${if (separate) "where its titles are" else "in every section"}.") {
+                    folders.forEachIndexed { index, folder ->
+                        if (index > 0) GroupDivider()
+                        Column(Modifier.padding(ShioriSpacing.Sp3), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                            Text(folder.name, style = ShioriText.body, color = colors.textSecondary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                                listOf(MediaContentType.MANGA to "Manga", MediaContentType.NOVEL to "Novels", MediaContentType.ANIME to "Anime").forEach { (type, label) ->
+                                    ShioriChip(label, selected = type in folder.contentTypes) {
+                                        val next = if (type in folder.contentTypes) folder.contentTypes - type else folder.contentTypes + type
+                                        scope.launch {
+                                            runCatching { repo.setFolderTypes(folder.id, next) }.onFailure { Log.w("SettingsScreen", "assigning a folder", it) }
+                                            reload++
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ContentFilterPage(onBack: () -> Unit) {
     val context = LocalContext.current

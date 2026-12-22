@@ -1,5 +1,7 @@
 package app.shiorix.mobile.sync
 
+import app.shiorix.mobile.library.FolderSections
+import kotlinx.serialization.json.JsonPrimitive
 import android.content.Context
 import android.util.Log
 import app.shiorix.mobile.backend.BackendMedia
@@ -71,13 +73,13 @@ class ServerLibrary(context: Context) : LibraryStore {
     override suspend fun getFolders(): List<FolderEntity> {
         val instance = ServerSession.current?.instanceId ?: return emptyList()
         val folders = read(fallback = { ServerSnapshot.load(app, instance, "folders")?.let(::parseArray) ?: JsonArray(emptyList()) }) {
-            val data = client.query("query Folders { folders { id name kind sortOrder } }")["folders"]!!.jsonArray
+            val data = client.query("query Folders { folders { id name kind sortOrder contentTypes } }")["folders"]!!.jsonArray
             ServerSnapshot.save(app, instance, "folders", data.toString())
             data
         }
         return folders.map { it.jsonObject }
             .filter { it.strOrNull("kind") == "custom" }
-            .map { FolderEntity(id = it.str("id").toLong(), name = it.str("name"), sortOrder = it.str("sortOrder").toInt()) }
+            .map { FolderEntity(id = it.str("id").toLong(), name = it.str("name"), sortOrder = it.str("sortOrder").toInt(), contentTypes = FolderSections.parse(it)) }
             .sortedBy { it.sortOrder }
     }
 
@@ -101,6 +103,15 @@ class ServerLibrary(context: Context) : LibraryStore {
     override suspend fun renameFolder(id: Long, name: String) {
         write("rename the folder") {
             client.query("mutation Rename(\$f: ID!, \$name: String!) { renameFolder(folderId: \$f, name: \$name) { id } }", buildJsonObject { put("f", id.toString()); put("name", name) })
+        }
+    }
+
+    override suspend fun setFolderTypes(id: Long, types: Set<MediaContentType>) {
+        write("assign the folder") {
+            client.query(
+                "mutation Types(\$f: ID!, \$t: [ContentType!]!) { setFolderContentTypes(folderId: \$f, contentTypes: \$t) { id } }",
+                buildJsonObject { put("f", id.toString()); put("t", JsonArray(types.map { JsonPrimitive(it.name) })) },
+            )
         }
     }
 

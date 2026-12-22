@@ -1,5 +1,7 @@
 package app.shiorix.mobile.ui.library
 
+import app.shiorix.mobile.library.createFolderFor
+import app.shiorix.mobile.library.FolderSections
 import app.shiorix.mobile.ui.components.SkeletonPosterGrid
 import app.shiorix.mobile.ui.components.rememberReselectGridState
 import android.content.Context
@@ -223,6 +225,13 @@ fun LibraryScreen(
 
     LaunchedEffect(searchOpen) { if (searchOpen) runCatching { searchFocus.requestFocus() } }
 
+    // In a section, only that section's folders get tabs; `data.items` is already that section's titles.
+    val separate = FolderSections.separate(context)
+    fun memberTypes(folderId: Long) = data.items.filter { it.key in data.folderMembers[folderId].orEmpty() }.map { it.contentType }
+    val tabFolders = if (activeType == null) data.folders
+    else data.folders.filter { FolderSections.shows(it, memberTypes(it.id), activeType, separate) }
+    if (!loading && tab != null && tabFolders.none { it.id == tab }) LaunchedEffect(tab, activeType) { selectTab(null) }
+
     val inTab = tab?.let { id -> data.items.filter { it.key in data.folderMembers[id].orEmpty() } } ?: data.items
     val (sortMode, descending) = sort
     val shown = inTab
@@ -277,7 +286,7 @@ fun LibraryScreen(
                 modifier = Modifier.padding(bottom = ShioriSpacing.Sp2),
             ) {
                 item { ShioriChip("All", selected = tab == null, count = data.items.size) { selectTab(null) } }
-                items(data.folders, key = { it.id }) { folder ->
+                items(tabFolders, key = { it.id }) { folder ->
                     val count = data.items.count { it.key in data.folderMembers[folder.id].orEmpty() }
                     ShioriChip(folder.name, selected = tab == folder.id, count = count) { selectTab(folder.id) }
                 }
@@ -379,7 +388,7 @@ fun LibraryScreen(
             ManageFolders(
                 folders = data.folders,
                 counts = data.folders.associate { f -> f.id to data.items.count { it.key in data.folderMembers[f.id].orEmpty() } },
-                onCreate = { name -> folders { repo.createFolder(name) } },
+                onCreate = { name -> folders { repo.createFolderFor(context, name, activeType) } },
                 onRename = { folder, name -> folders { repo.renameFolder(folder.id, name) } },
                 onDelete = { folder -> folders { repo.deleteFolder(folder.id) } },
                 onMove = { folder, delta -> folders { repo.moveFolder(folder.id, delta) } },
@@ -392,7 +401,13 @@ fun LibraryScreen(
         ModalBottomSheet(onDismissRequest = { menuFor = null }, sheetState = sheetState, containerColor = colors.bgSurface) {
             EntrySheet(
                 entry = entry,
-                folders = data.folders,
+                folders = data.folders.filter { folder ->
+                    val members = data.folderMembers[folder.id].orEmpty()
+                    val types = data.items.filter { it.key in members }.map { it.contentType }
+                    // Titles of other sections aren't loaded here, so a folder holding only those is not empty.
+                    if (folder.contentTypes.isEmpty() && types.isEmpty() && members.isNotEmpty()) !separate || entry.key in members
+                    else entry.key in members || FolderSections.accepts(folder, types, entry.contentType, separate)
+                },
                 memberOf = data.folders.filter { entry.key in data.folderMembers[it.id].orEmpty() }.map { it.id }.toSet(),
                 onToggleFolder = { folder, member ->
                     folders {
@@ -400,7 +415,7 @@ fun LibraryScreen(
                         else repo.addToFolder(entry.originId, entry.mediaId, folder.id)
                     }
                 },
-                onCreateFolder = { name -> folders { repo.createFolder(name)?.let { repo.addToFolder(entry.originId, entry.mediaId, it) } } },
+                onCreateFolder = { name -> folders { repo.createFolderFor(context, name, entry.contentType)?.let { repo.addToFolder(entry.originId, entry.mediaId, it) } } },
                 onRemove = {
                     scope.launch {
                         withContext(Dispatchers.IO) {

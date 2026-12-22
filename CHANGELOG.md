@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+
+- Manga, novel and anime folders now stay in their own section.
+- New option under Settings > Library to keep folders separate and choose each folder's section.
+
 ## 1.2.3
 
 - Ten new vibrant themes: Neon, Sunset, Aurora, Sapphire, Grape, Emerald, Ruby, Bubblegum, Citrus and Sky.

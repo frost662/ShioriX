@@ -1,3 +1,4 @@
+import { folderInSection, folderAccepts } from "#lib/core/folderSections.ts";
 import type { Manga }  from "#lib/types/index.ts";
 import { errorMessage } from "#lib/core/util.ts";
 import type { ContentType, Folder, LibraryUpdateStatus } from "#lib/server-adapters/types.ts";
@@ -96,11 +97,15 @@ class LibraryState {
     return this.items.filter(m => m.inLibrary && !inAnyFolder.has(m.id));
   });
 
-  // A folder with no designated content types shows under every type.
   folderMatchesType = (f: Folder): boolean => {
     const ct = settingsState.settings.contentTypeFilter;
-    return !ct || ct === "all" || !f.contentTypes?.length || f.contentTypes.includes(ct);
+    return !ct || ct === "all"
+      || folderInSection(f, this.folderMembership[f.id] ?? [], ct, settingsState.settings.libraryFoldersBySection ?? true);
   };
+
+  // The folders a title can be put in, whichever section is open.
+  foldersFor = (type: string | null | undefined): Folder[] =>
+    this.folders.filter(f => folderAccepts(f, this.folderMembership[f.id] ?? [], type, settingsState.settings.libraryFoldersBySection ?? true));
 
   allTabIds = $derived.by(() => {
     const folderIds = this.folders.filter(this.folderMatchesType).map(f => f.id);
@@ -566,9 +571,13 @@ export async function setInFolder(mediaId: string, folderId: string, inFolder: b
   throwFirst(await setManyInFolder([mediaId], folderId, inFolder));
 }
 
-export async function createFolder(name: string): Promise<Folder> {
+// A new folder belongs to the kind of title it was made for, else to the open section.
+export async function createFolder(name: string, type?: ContentType | null): Promise<Folder> {
   const folder = await tsunagu.createFolder(name);
   libraryState.addFolder(folder);
+  const ct = settingsState.settings.contentTypeFilter;
+  const section = type ?? (ct && ct !== "all" ? ct : null);
+  if (section && (settingsState.settings.libraryFoldersBySection ?? true)) await setFolderContentTypes(folder, [section]);
   return folder;
 }
 

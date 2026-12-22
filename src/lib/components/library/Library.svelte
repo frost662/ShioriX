@@ -132,7 +132,7 @@
     const name = await askFolderName()
     if (!name) return
     try {
-      const folder = await createFolder(name)
+      const folder = await createFolder(name, manga.contentType)
       await setInFolder(manga.id, folder.id, true)
     } catch (e) { folderFailed(e) }
   }
@@ -182,7 +182,7 @@
   }
 
   function buildCtxItems(m: Manga): MenuEntry[] {
-    const sorted   = [...libraryState.visibleFolders].sort(
+    const sorted   = libraryState.foldersFor(m.contentType).filter(f => !libraryState.hiddenTabs.has(f.id)).sort(
       (a, b) => (libraryState.folderFrecency[b.id] ?? 0) - (libraryState.folderFrecency[a.id] ?? 0)
     )
     const pinned   = sorted.slice(0, CTX_FOLDER_CAP)
@@ -212,7 +212,11 @@
   }
 
   function buildSelectionCtx(m: Manga): MenuEntry[] {
-    const folders = libraryState.visibleFolders
+    const types   = new Set(libraryState.items.filter(x => libraryState.selected.has(x.id)).map(x => x.contentType))
+    const folders = [...types].reduce(
+      (list, type) => { const ok = new Set(libraryState.foldersFor(type).map(f => f.id)); return list.filter(f => ok.has(f.id)) },
+      libraryState.folders.filter(f => !libraryState.hiddenTabs.has(f.id)),
+    )
     const inFolderTab = libraryState.tab !== 'library' && libraryState.tab !== 'downloaded'
     return [
       ...(folders.length ? [{ label: t('library.grid.moveToFolder'), icon: FolderIcon, disabled: bulkWorking, onClick: () => {},
