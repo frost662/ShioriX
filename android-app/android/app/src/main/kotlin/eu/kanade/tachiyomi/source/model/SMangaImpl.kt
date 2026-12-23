@@ -6,7 +6,8 @@ import kotlinx.serialization.json.JsonObject
 
 class SMangaImpl : SManga {
     override lateinit var url: String
-    override lateinit var title: String
+    // Empty rather than unset: an entry rebuilt from its address alone has no title, and sources read it.
+    override var title: String = ""
     override var thumbnail_url: String? = null
     override var artist: String? = null
     override var author: String? = null

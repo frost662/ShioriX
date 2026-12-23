@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.10
+
+- Android: fixed synced manga failing to open with "lateinit property title has not been initialized".
+
 ## 1.2.9
 
 - Windows: Settings > Storage can now remove covers of titles that are not in your library, or clear the whole cover cache.

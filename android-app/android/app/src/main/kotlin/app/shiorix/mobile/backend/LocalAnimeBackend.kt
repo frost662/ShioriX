@@ -40,6 +40,12 @@ class LocalAnimeBackend(
 
     override suspend fun filterOptions(): List<BackendFilter> = source.getFilterList().list.map { it.toBackendFilter() }
 
+    override fun rememberTitle(mediaId: String, title: String) {
+        val anime = SourceEntries.get<SAnime>(originId, "media", mediaId)
+            ?: SAnime.create().apply { url = mediaId }.also { SourceEntries.put(originId, "media", mediaId, it) }
+        if (anime.title.isBlank()) anime.title = title
+    }
+
     override suspend fun mediaDetails(mediaId: String): BackendMedia {
         val anime = SourceEntries.get<SAnime>(originId, "media", mediaId) ?: SAnime.create().apply { url = mediaId }
         return anime.mergeDetails(source.getAnimeDetails(anime)).cacheAndConvert()

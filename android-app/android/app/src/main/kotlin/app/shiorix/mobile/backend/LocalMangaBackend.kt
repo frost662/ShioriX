@@ -39,6 +39,12 @@ class LocalMangaBackend(
 
     override suspend fun filterOptions(): List<BackendFilter> = source.getFilterList().list.map { it.toBackendFilter() }
 
+    override fun rememberTitle(mediaId: String, title: String) {
+        val manga = SourceEntries.get<SManga>(originId, "media", mediaId)
+            ?: SManga.create().apply { url = mediaId }.also { SourceEntries.put(originId, "media", mediaId, it) }
+        if (manga.title.isBlank()) manga.title = title
+    }
+
     override suspend fun mediaDetails(mediaId: String): BackendMedia {
         val manga = SourceEntries.get<SManga>(originId, "media", mediaId) ?: SManga.create().apply { url = mediaId }
         val update = source.getMangaUpdate(manga, emptyList(), fetchDetails = true, fetchChapters = false)

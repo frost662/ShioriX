@@ -23,6 +23,9 @@ interface ContentBackend {
 
     suspend fun mediaDetails(mediaId: String): BackendMedia
 
+    /** The title the library already has for [mediaId]; some sources need it to fetch details or chapters. */
+    fun rememberTitle(mediaId: String, title: String) {}
+
     /** Chapters for manga/novels, episodes for anime — same shape, [BackendUnit.contentType] disambiguates. */
     suspend fun unitList(mediaId: String): List<BackendUnit>
 
