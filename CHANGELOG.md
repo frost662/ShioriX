@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.11
+
+- Android: the reader panel now has vertical layout options (page gap, side margins), tap-zone controls, page turn animation, volume key page turning, background and page colors, rotation lock, brightness, keep screen on and an always-visible page number.
+- Windows: the in-reader settings button is now labelled, and its panel adds background and page colors, toolbar position, tap to show toolbar, containerized view, auto-mark read and page preloading.
+
 ## 1.2.10
 
 - Android: fixed synced manga failing to open with "lateinit property title has not been initialized".

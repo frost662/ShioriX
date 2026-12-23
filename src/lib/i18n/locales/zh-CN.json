@@ -926,7 +926,18 @@
 			"transitionFade": "淡入",
 			"transitionSlide": "滑动",
 			"transitionTurn": "翻转",
-			"zoom": "缩放"
+			"zoom": "缩放",
+			"background": "背景",
+			"bgTheme": "跟随主题",
+			"bgBlack": "黑色",
+			"bgGray": "灰色",
+			"bgWhite": "白色",
+			"pageColors": "页面颜色",
+			"filterNone": "原色",
+			"filterGrayscale": "灰度",
+			"filterInvert": "反色",
+			"preloadLess": "减少预加载页数",
+			"preloadMore": "增加预加载页数"
 		},
 		"stripPageAlt": "{{chapter}} – 第 {{page}} 页"
 	},

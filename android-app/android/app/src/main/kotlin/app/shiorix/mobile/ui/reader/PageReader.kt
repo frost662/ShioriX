@@ -27,11 +27,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -66,15 +63,17 @@ import app.shiorix.mobile.R
 import app.shiorix.mobile.backend.BackendPageImage
 import app.shiorix.mobile.backend.BackendUnit
 import app.shiorix.mobile.backend.BackendUnitContent
-import app.shiorix.mobile.ui.components.ShioriSectionLabel
 import app.shiorix.mobile.ui.settings.ActionChip
 import app.shiorix.mobile.ui.theme.ShioriRadius
 import app.shiorix.mobile.ui.theme.ShioriSpacing
 import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.gestures.animateScrollBy
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PageReaderScreen(
     nav: ReaderNav,
@@ -96,7 +95,9 @@ internal fun PageReaderScreen(
     ReaderSystemBars(hidden = !chrome)
     LaunchedEffect(position) { onPosition(position.first, position.second, position.third) }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    ReaderWindowPrefs()
+
+    Box(Modifier.fillMaxSize().background(ReaderPrefs.background.color)) {
         val onTap = { chrome = !chrome }
         if (mode == ReadingMode.WEBTOON) {
             LongStrip(
@@ -118,6 +119,21 @@ internal fun PageReaderScreen(
                 position = Triple(initial.unitId, it, pages.size)
                 ReaderImages.prefetch(context, pages.drop(it + 1).take(4))
             }
+        }
+
+        if (!chrome && ReaderPrefs.showPageNumber) {
+            Text(
+                "${position.second + 1} / ${position.third}",
+                style = ShioriText.label,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = ShioriSpacing.Sp1)
+                    .clip(RoundedCornerShape(ShioriRadius.Md))
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .padding(horizontal = ShioriSpacing.Sp2, vertical = 2.dp),
+            )
         }
 
         ReaderTopBar(chrome, nav.title, nav.unitLabel, nav.onBack, Modifier.align(Alignment.TopCenter)) {
@@ -143,38 +159,7 @@ internal fun PageReaderScreen(
         }
     }
 
-    if (settings) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { settings = false }, sheetState = sheetState, containerColor = ShioriTheme.colors.bgSurface) {
-            SheetColumn("Reader") {
-                ShioriSectionLabel("Reading mode")
-                Row(horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
-                    ReadingMode.entries.forEach { m ->
-                        ModeTile(m, selected = m == mode, modifier = Modifier.weight(1f)) { ReaderPrefs.setMode(seriesKey, m) }
-                    }
-                }
-                Text("Saved for this series and used as the default for new ones", style = ShioriText.meta, color = ShioriTheme.colors.textFaint)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModeTile(mode: ReadingMode, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val colors = ShioriTheme.colors
-    val shape = RoundedCornerShape(ShioriRadius.Xl)
-    Column(
-        modifier
-            .pressable(shape, onClick = onClick)
-            .background(if (selected) colors.accentMuted else colors.bgRaised)
-            .border(1.dp, if (selected) colors.accentDim else colors.borderDim, shape)
-            .padding(vertical = ShioriSpacing.Sp4),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2),
-    ) {
-        Icon(painterResource(mode.icon), contentDescription = null, tint = if (selected) colors.accentFg else colors.textMuted, modifier = Modifier.size(22.dp))
-        Text(mode.label, style = ShioriText.meta, color = if (selected) colors.accentFg else colors.textMuted)
-    }
+    if (settings) ReaderSheet(seriesKey, mode) { settings = false }
 }
 
 @Composable
@@ -235,6 +220,14 @@ private fun LongStrip(
     }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress && seek == null) onScroll() }
 
+    val scope = rememberCoroutineScope()
+    if (ReaderPrefs.volumeKeys) DisposableEffect(listState) {
+        ReaderKeys.onVolume = { forward ->
+            scope.launch { listState.animateScrollBy(listState.layoutInfo.viewportSize.height * if (forward) 0.8f else -0.8f) }
+        }
+        onDispose { ReaderKeys.onVolume = null }
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },
@@ -247,14 +240,20 @@ private fun LongStrip(
         }) { i ->
             when (val e = entries[i]) {
                 is StripEntry.Header -> ChapterDivider(units.firstOrNull { it.id == strip.chunks[e.chunk].unitId })
-                is StripEntry.Item -> PageImage(strip.chunks[e.chunk].items[e.local], fit = false, modifier = Modifier.fillMaxWidth())
+                is StripEntry.Item -> Box(
+                    Modifier.fillMaxWidth().padding(bottom = if (ReaderPrefs.pageGap) ShioriSpacing.Sp2 else 0.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val width = 1f - ReaderPrefs.sideMargin * 2 / 100f
+                    PageImage(strip.chunks[e.chunk].items[e.local], fit = false, modifier = Modifier.fillMaxWidth(width))
+                }
             }
         }
         item(key = "tail") {
             Box(Modifier.fillMaxWidth().padding(vertical = 64.dp), contentAlignment = Alignment.Center) {
                 when {
                     strip.appending -> CircularProgressIndicator(color = colors.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                    strip.atEnd -> Text("You're all caught up", style = ShioriText.sub, color = Color.White.copy(alpha = 0.5f))
+                    strip.atEnd -> Text("You're all caught up", style = ShioriText.sub, color = ReaderPrefs.background.content.copy(alpha = 0.5f))
                     else -> Unit
                 }
             }
@@ -269,13 +268,13 @@ private fun ChapterDivider(unit: BackendUnit?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp3),
     ) {
-        Box(Modifier.weight(1f).height(1.dp).background(Color.White.copy(alpha = 0.12f)))
+        Box(Modifier.weight(1f).height(1.dp).background(ReaderPrefs.background.content.copy(alpha = 0.12f)))
         Text(
             (unit?.num()?.let { "Ch. ${formatNumber(it)}" } ?: unit?.title ?: "Next chapter").uppercase(),
             style = ShioriText.label,
-            color = Color.White.copy(alpha = 0.45f),
+            color = ReaderPrefs.background.content.copy(alpha = 0.45f),
         )
-        Box(Modifier.weight(1f).height(1.dp).background(Color.White.copy(alpha = 0.12f)))
+        Box(Modifier.weight(1f).height(1.dp).background(ReaderPrefs.background.content.copy(alpha = 0.12f)))
     }
 }
 
@@ -298,7 +297,13 @@ private fun PagedPages(
 
     fun step(forward: Boolean) = scope.launch {
         val target = pager.currentPage + if (forward) 1 else -1
-        if (target in 0 until pager.pageCount) pager.animateScrollToPage(target)
+        if (target !in 0 until pager.pageCount) return@launch
+        if (ReaderPrefs.animateTurns) pager.animateScrollToPage(target) else pager.scrollToPage(target)
+    }
+
+    if (ReaderPrefs.volumeKeys) DisposableEffect(pager) {
+        ReaderKeys.onVolume = { step(it) }
+        onDispose { ReaderKeys.onVolume = null }
     }
 
     HorizontalPager(
@@ -313,9 +318,11 @@ private fun PagedPages(
                 page = pages[index],
                 settled = pager.settledPage == index,
                 onTap = { x, width ->
+                    val leftGoesForward = rtl != ReaderPrefs.swapTapZones
                     when {
-                        x < width * 0.3f -> step(forward = rtl)
-                        x > width * 0.7f -> step(forward = !rtl)
+                        !ReaderPrefs.tapZones -> onTap()
+                        x < width * 0.3f -> step(forward = leftGoesForward)
+                        x > width * 0.7f -> step(forward = !leftGoesForward)
                         else -> onTap()
                     }
                 },
@@ -333,6 +340,8 @@ private fun ZoomablePage(page: BackendPageImage, settled: Boolean, onTap: (x: Fl
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    // The gesture detector outlives a change of reading direction, so it must call the newest handler.
+    val tapped by rememberUpdatedState(onTap)
 
     fun clamp(o: Offset, s: Float): Offset {
         val maxX = size.width * (s - 1f) / 2f
@@ -354,7 +363,7 @@ private fun ZoomablePage(page: BackendPageImage, settled: Boolean, onTap: (x: Fl
             .pointerInput(Unit) {
                 size = this.size
                 detectTapGestures(
-                    onTap = { onTap(it.x, this.size.width.toFloat()) },
+                    onTap = { tapped(it.x, this.size.width.toFloat()) },
                     onDoubleTap = { tap ->
                         if (scale > 1f) {
                             scale = 1f
@@ -416,6 +425,7 @@ private fun PageImage(page: BackendPageImage, fit: Boolean, modifier: Modifier) 
             imageLoader = loader,
             contentDescription = "Page ${page.index + 1}",
             contentScale = if (fit) ContentScale.Fit else ContentScale.FillWidth,
+            colorFilter = pageColorFilter(ReaderPrefs.pageFilter),
             onState = { state = it },
             modifier = if (fit) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         )
@@ -438,7 +448,7 @@ private fun PageImage(page: BackendPageImage, fit: Boolean, modifier: Modifier) 
                 verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2, Alignment.CenterVertically),
             ) {
                 CircularProgressIndicator(color = colors.accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
-                Text("${page.index + 1}", style = ShioriText.sub, color = Color.White.copy(alpha = 0.4f))
+                Text("${page.index + 1}", style = ShioriText.sub, color = ReaderPrefs.background.content.copy(alpha = 0.4f))
             }
         }
     }

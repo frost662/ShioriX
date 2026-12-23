@@ -2,6 +2,8 @@ package app.shiorix.mobile
 
 import android.os.Bundle
 import android.util.Log
+import android.view.KeyEvent
+import app.shiorix.mobile.ui.reader.ReaderKeys
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -96,6 +98,21 @@ class MainActivity : ComponentActivity() {
 
     // The launch sync covers the first start; later returns to the app pull what other devices changed.
     @Volatile private var launched = false
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val turn = ReaderKeys.onVolume
+        if (turn != null && isVolumeKey(keyCode)) {
+            if (event.repeatCount == 0) turn(keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    // Swallowed too, so turning a page does not also beep.
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        if (ReaderKeys.onVolume != null && isVolumeKey(keyCode)) true else super.onKeyUp(keyCode, event)
+
+    private fun isVolumeKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
 
     override fun onStart() {
         super.onStart()

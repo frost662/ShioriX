@@ -6,7 +6,7 @@
     Rows, BookOpen, MonitorPlay, Sparkle, Prohibit,
     ArrowsLeftRight, ArrowsIn, ArrowsOut, ArrowsVertical, ArrowsHorizontal,
   } from "phosphor-svelte";
-  import type { ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
+  import type { Settings, ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
   import type { FitMode, TapZoneLayout } from "#lib/types/settings.ts";
   import { settingsState, updateSettings }     from "#lib/state/settings.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
@@ -148,6 +148,24 @@
   ];
 
   const autoScroll = $derived(settingsState.settings.autoScroll ?? false);
+
+  const backgroundOptions: { value: NonNullable<Settings["readerBackground"]>; label: MessageKey }[] = [
+    { value: "theme", label: "reader.settings.bgTheme" },
+    { value: "black", label: "reader.settings.bgBlack" },
+    { value: "gray",  label: "reader.settings.bgGray" },
+    { value: "white", label: "reader.settings.bgWhite" },
+  ];
+  const filterOptions: { value: NonNullable<Settings["readerPageFilter"]>; label: MessageKey }[] = [
+    { value: "none",      label: "reader.settings.filterNone" },
+    { value: "grayscale", label: "reader.settings.filterGrayscale" },
+    { value: "invert",    label: "reader.settings.filterInvert" },
+  ];
+  const barOptions: { value: NonNullable<Settings["barPosition"]>; label: MessageKey }[] = [
+    { value: "top",   label: "settings.reader.barTop" },
+    { value: "left",  label: "settings.reader.barLeft" },
+    { value: "right", label: "settings.reader.barRight" },
+  ];
+  const preload = $derived(settingsState.settings.preloadPages ?? 3);
 </script>
 
 <MediaSettingsPanel
@@ -328,6 +346,66 @@
         role="switch" aria-checked={settingsState.settings.markReadOnNext ?? true} aria-label={t("reader.settings.markReadOnChapterAdvance")}
         onclick={() => updateSettings({ markReadOnNext: !(settingsState.settings.markReadOnNext ?? true) })}
       ><span class="msp-toggle-knob"></span></button>
+    </div>
+  </div>
+
+  <div class="msp-group">
+    <p class="msp-label">{t("reader.settings.background")}</p>
+    <div class="msp-seg">
+      {#each backgroundOptions as o}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.readerBackground ?? "theme") === o.value} aria-pressed={(settingsState.settings.readerBackground ?? "theme") === o.value}
+          onclick={() => updateSettings({ readerBackground: o.value })}>{t(o.label)}</button>
+      {/each}
+    </div>
+    <p class="msp-label">{t("reader.settings.pageColors")}</p>
+    <div class="msp-seg">
+      {#each filterOptions as o}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.readerPageFilter ?? "none") === o.value} aria-pressed={(settingsState.settings.readerPageFilter ?? "none") === o.value}
+          onclick={() => updateSettings({ readerPageFilter: o.value })}>{t(o.label)}</button>
+      {/each}
+    </div>
+  </div>
+
+  <div class="msp-group">
+    <p class="msp-label">{t("settings.reader.barPos")}</p>
+    <div class="msp-seg">
+      {#each barOptions as o}
+        <button class="msp-seg-btn" class:on={barPosition === o.value} aria-pressed={barPosition === o.value}
+          onclick={() => updateSettings({ barPosition: o.value })}>{t(o.label)}</button>
+      {/each}
+    </div>
+    <div class="msp-row">
+      <span>{t("settings.reader.tapToggle")}</span>
+      <button class="msp-toggle" class:on={settingsState.settings.tapToToggleBar ?? false}
+        role="switch" aria-checked={settingsState.settings.tapToToggleBar ?? false} aria-label={t("settings.reader.tapToggle")}
+        onclick={() => updateSettings({ tapToToggleBar: !(settingsState.settings.tapToToggleBar ?? false) })}
+      ><span class="msp-toggle-knob"></span></button>
+    </div>
+    <div class="msp-row">
+      <span>{t("settings.reader.containerized")}</span>
+      <button class="msp-toggle" class:on={settingsState.settings.readerContainerized ?? false}
+        role="switch" aria-checked={settingsState.settings.readerContainerized ?? false} aria-label={t("settings.reader.containerized")}
+        onclick={() => updateSettings({ readerContainerized: !(settingsState.settings.readerContainerized ?? false) })}
+      ><span class="msp-toggle-knob"></span></button>
+    </div>
+    <div class="msp-row">
+      <span>{t("settings.reader.autoMarkRead")}</span>
+      <button class="msp-toggle" class:on={settingsState.settings.autoMarkRead ?? true}
+        role="switch" aria-checked={settingsState.settings.autoMarkRead ?? true} aria-label={t("settings.reader.autoMarkRead")}
+        onclick={() => updateSettings({ autoMarkRead: !(settingsState.settings.autoMarkRead ?? true) })}
+      ><span class="msp-toggle-knob"></span></button>
+    </div>
+    <div class="msp-row">
+      <span>{t("settings.reader.preload")}</span>
+      <div class="msp-stepper">
+        <button aria-label={t("reader.settings.preloadLess")} disabled={preload <= 0}
+          onclick={() => updateSettings({ preloadPages: Math.max(0, preload - 1) })}>−</button>
+      </div>
+      <span class="msp-readout">{preload}</span>
+      <div class="msp-stepper">
+        <button aria-label={t("reader.settings.preloadMore")} disabled={preload >= 10}
+          onclick={() => updateSettings({ preloadPages: Math.min(10, preload + 1) })}>+</button>
+      </div>
     </div>
   </div>
 

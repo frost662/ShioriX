@@ -167,6 +167,8 @@
     fit === "screen"   && "fit-screen",
     fit === "original" && "fit-original",
     effectiveReaderSettings.optimizeContrast && "optimize-contrast",
+    settingsState.settings.readerPageFilter === "grayscale" && "filter-grayscale",
+    settingsState.settings.readerPageFilter === "invert" && "filter-invert",
   ].filter(Boolean).join(" "));
 
   const sliderPage = $derived.by(() => {
@@ -734,6 +736,7 @@
   class:containerized
   class:ui-unzoom={!containerized}
   class:bar-left={barPosition === "left"}
+  data-reader-bg={settingsState.settings.readerBackground ?? "theme"}
   class:bar-right={barPosition === "right"}
   class:pinch-active={pinchZoomEnabled}
   role="presentation"

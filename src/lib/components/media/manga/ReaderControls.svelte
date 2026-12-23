@@ -342,10 +342,11 @@
 
     <div class="bar-divider"></div>
 
-    <button class="icon-btn" class:active={perMangaEnabled}
+    <button class="icon-btn settings-btn" class:active={perMangaEnabled}
       onclick={() => { readerState.presetOpen = true; closeAllPopovers(); }}
-      title={t("reader.controls.readerSettings")}>
+      title={t("reader.controls.readerSettings")} aria-label={t("reader.controls.readerSettings")}>
       <Sliders size={13} weight="regular" />
+      {#if !isVertical}<span>{t("reader.controls.readerSettings")}</span>{/if}
     </button>
 
     <div class="actions-wrap">
@@ -761,4 +762,9 @@
   .dl-step-val { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-secondary); min-width: 24px; text-align: center; letter-spacing: var(--tracking-wide); }
 
   @keyframes scaleIn { from { opacity: 0; transform: scale(0.96) } to { opacity: 1; transform: scale(1) } }
+  .icon-btn.settings-btn:has(span) { width: auto; gap: 6px; padding: 0 var(--sp-2); font-size: var(--text-xs); white-space: nowrap; }
+  @media (max-width: 900px) {
+    .icon-btn.settings-btn:has(span) { width: 28px; padding: 0; }
+    .settings-btn span { display: none; }
+  }
 </style>

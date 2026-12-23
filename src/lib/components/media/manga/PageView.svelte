@@ -961,6 +961,11 @@
   .viewer.strip :global(.img) { zoom: var(--reader-zoom, 1); }
   .viewer.strip :global(.fit-width) { width: var(--effective-width, 100%); }
   :global(.img.optimize-contrast) { image-rendering: -webkit-optimize-contrast; }
+  :global(.img.filter-grayscale) { filter: grayscale(1); }
+  :global(.img.filter-invert) { filter: invert(1); }
+  :global([data-reader-bg="black"]) .viewer { background: #000; }
+  :global([data-reader-bg="gray"]) .viewer { background: #2a2a2a; }
+  :global([data-reader-bg="white"]) .viewer { background: #fff; }
   :global(.fit-width)    { max-width: var(--effective-width, 100%); width: 100%; height: auto; }
   :global(.fit-height)   { max-height: calc(var(--visual-vh, 100vh) - 80px); width: auto; max-width: var(--effective-width, 100%); height: auto; }
   :global(.fit-screen)   { max-width: var(--effective-width, 100%); max-height: calc(var(--visual-vh, 100vh) - 80px); object-fit: contain; height: auto; }

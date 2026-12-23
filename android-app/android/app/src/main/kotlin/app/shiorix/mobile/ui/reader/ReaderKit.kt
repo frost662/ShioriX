@@ -39,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -84,6 +85,21 @@ internal enum class ReadingMode(val label: String, @DrawableRes val icon: Int) {
     RTL("Right to left", R.drawable.ph_arrow_left_light),
 }
 
+internal enum class ReaderBackground(val label: String, val color: Color, val content: Color) {
+    BLACK("Black", Color.Black, Color.White),
+    GRAY("Gray", Color(0xFF2A2A2A), Color.White),
+    WHITE("White", Color.White, Color.Black),
+}
+
+internal enum class PageFilter(val label: String) { NONE("Original"), GRAYSCALE("Grayscale"), INVERT("Inverted") }
+
+internal enum class ReaderRotation(val label: String) { AUTO("Auto"), PORTRAIT("Portrait"), LANDSCAPE("Landscape") }
+
+/** Set by the open page reader so the activity can hand it volume key presses. */
+internal object ReaderKeys {
+    var onVolume: ((forward: Boolean) -> Unit)? = null
+}
+
 internal enum class NovelFont(val label: String) { SANS("Sans"), SERIF("Serif") }
 
 internal enum class NovelTheme(val label: String, val background: Color, val text: Color) {
@@ -111,6 +127,48 @@ internal object ReaderPrefs {
     var align by mutableStateOf(NovelAlign.LEFT)
         private set
 
+    var tapZones by mutableStateOf(true)
+        private set
+    var swapTapZones by mutableStateOf(false)
+        private set
+    var animateTurns by mutableStateOf(true)
+        private set
+    var volumeKeys by mutableStateOf(false)
+        private set
+    var pageGap by mutableStateOf(false)
+        private set
+    var sideMargin by mutableIntStateOf(0)
+        private set
+    var background by mutableStateOf(ReaderBackground.BLACK)
+        private set
+    var pageFilter by mutableStateOf(PageFilter.NONE)
+        private set
+    var rotation by mutableStateOf(ReaderRotation.AUTO)
+        private set
+    var keepScreenOn by mutableStateOf(true)
+        private set
+    var showPageNumber by mutableStateOf(false)
+        private set
+    /** Screen brightness from 0 to 1 while reading; negative follows the phone. */
+    var brightness by mutableFloatStateOf(-1f)
+        private set
+
+    fun updateTapZones(value: Boolean) { tapZones = value; prefs?.edit()?.putBoolean("tapZones", value)?.apply() }
+    fun updateSwapTapZones(value: Boolean) { swapTapZones = value; prefs?.edit()?.putBoolean("swapTapZones", value)?.apply() }
+    fun updateAnimateTurns(value: Boolean) { animateTurns = value; prefs?.edit()?.putBoolean("animateTurns", value)?.apply() }
+    fun updateVolumeKeys(value: Boolean) { volumeKeys = value; prefs?.edit()?.putBoolean("volumeKeys", value)?.apply() }
+    fun updatePageGap(value: Boolean) { pageGap = value; prefs?.edit()?.putBoolean("pageGap", value)?.apply() }
+    fun updateSideMargin(value: Int) { sideMargin = value; prefs?.edit()?.putInt("sideMargin", value)?.apply() }
+    fun updateBackground(value: ReaderBackground) { background = value; prefs?.edit()?.putString("background", value.name)?.apply() }
+    fun updatePageFilter(value: PageFilter) { pageFilter = value; prefs?.edit()?.putString("pageFilter", value.name)?.apply() }
+    fun updateRotation(value: ReaderRotation) { rotation = value; prefs?.edit()?.putString("rotation", value.name)?.apply() }
+    fun updateKeepScreenOn(value: Boolean) { keepScreenOn = value; prefs?.edit()?.putBoolean("keepScreenOn", value)?.apply() }
+    fun updateShowPageNumber(value: Boolean) { showPageNumber = value; prefs?.edit()?.putBoolean("showPageNumber", value)?.apply() }
+    fun updateBrightness(value: Float) {
+        brightness = if (value < 0f) -1f else value.coerceIn(0.01f, 1f)
+        prefs?.edit()?.putFloat("brightness", brightness)?.apply()
+    }
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences("shiorix_reader_prefs", Context.MODE_PRIVATE)
@@ -125,6 +183,18 @@ internal object ReaderPrefs {
         font = p.enum("font", NovelFont.SERIF)
         theme = p.enum("novelTheme", NovelTheme.PAPER)
         align = p.enum("align", NovelAlign.LEFT)
+        tapZones = p.getBoolean("tapZones", true)
+        swapTapZones = p.getBoolean("swapTapZones", false)
+        animateTurns = p.getBoolean("animateTurns", true)
+        volumeKeys = p.getBoolean("volumeKeys", false)
+        pageGap = p.getBoolean("pageGap", false)
+        sideMargin = p.getInt("sideMargin", 0)
+        background = p.enum("background", ReaderBackground.BLACK)
+        pageFilter = p.enum("pageFilter", PageFilter.NONE)
+        rotation = p.enum("rotation", ReaderRotation.AUTO)
+        keepScreenOn = p.getBoolean("keepScreenOn", true)
+        showPageNumber = p.getBoolean("showPageNumber", false)
+        brightness = p.getFloat("brightness", -1f)
     }
 
     private inline fun <reified E : Enum<E>> SharedPreferences.enum(key: String, default: E): E =

@@ -237,6 +237,8 @@ export interface Settings {
 	windowControls: boolean
 	overlayBars?: boolean
 	tapToToggleBar?: boolean
+	readerBackground?: 'theme' | 'black' | 'gray' | 'white'
+	readerPageFilter?: 'none' | 'grayscale' | 'invert'
 	automationEnabled?: boolean
 	automationEnforceGlobal?: boolean
 	automationDefaults?: Partial<MangaPrefs>
