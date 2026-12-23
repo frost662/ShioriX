@@ -15,6 +15,22 @@ export const storage = {
 		return data.storageInfo
 	},
 
+	// Every library title, including ones the content filter hides.
+	async libraryIds(): Promise<number[]> {
+		const ids: number[] = []
+		for (let offset = 0; ; ) {
+			const data = await gql<{ library: { hasMore: boolean; items: { id: string }[] } }>(
+				`query LibraryIds($offset: Int!) {
+					library(filter: { inLibrary: true, contentFilter: false }, limit: 500, offset: $offset) { hasMore items { id } }
+				}`,
+				{ offset },
+			)
+			ids.push(...data.library.items.map(i => Number(i.id)))
+			offset += data.library.items.length
+			if (!data.library.hasMore || data.library.items.length === 0) return ids
+		}
+	},
+
 	async clearStorageCategory(key: string): Promise<StorageInfo> {
 		const data = await gql<{ clearStorageCategory: StorageInfo }>(
 			`mutation ClearStorageCategory($key: String!) {

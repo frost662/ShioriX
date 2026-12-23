@@ -201,6 +201,77 @@ fn in_local_library(path: &std::path::Path) -> bool {
     })
 }
 
+#[derive(Serialize, Debug)]
+pub struct RemovedCovers {
+    pub files: u64,
+    pub bytes: u64,
+}
+
+// Cover files are "<title id>.<ext>" or "<title id>-original.<ext>"; anything else is left alone.
+fn cover_title_id(name: &str) -> Option<u64> {
+    let stem = name.split('.').next()?;
+    stem.strip_suffix("-original").unwrap_or(stem).parse().ok()
+}
+
+fn remove_files(dir: &Path, removed: &mut RemovedCovers, unwanted: impl Fn(&str) -> bool) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let Ok(meta) = entry.metadata() else { continue };
+        if !meta.is_file() || !entry.file_name().to_str().is_some_and(&unwanted) {
+            continue;
+        }
+        if std::fs::remove_file(entry.path()).is_ok() {
+            removed.files += 1;
+            removed.bytes += meta.len();
+        }
+    }
+}
+
+fn remove_covers_except(media_dir: &Path, keep: &std::collections::HashSet<u64>) -> RemovedCovers {
+    let covers = media_dir.join("covers");
+    let mut removed = RemovedCovers { files: 0, bytes: 0 };
+    remove_files(&covers, &mut removed, |name| cover_title_id(name).is_some_and(|id| !keep.contains(&id)));
+    // Covers seen while browsing and searching; none of them belong to a library title.
+    remove_files(&covers.join("remote"), &mut removed, |_| true);
+    removed
+}
+
+/// Deletes cached covers of titles that aren't in the library. They're downloaded again if viewed.
+#[tauri::command]
+pub async fn remove_unused_covers(media_dir: String, keep: Vec<u64>) -> Result<RemovedCovers, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        remove_covers_except(Path::new(&media_dir), &keep.into_iter().collect())
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod cover_tests {
+    use super::*;
+
+    #[test]
+    fn only_covers_outside_the_library_are_removed() {
+        let media = std::env::temp_dir().join(format!("shiorix-covers-{}", std::process::id()));
+        let covers = media.join("covers");
+        std::fs::create_dir_all(covers.join("remote")).unwrap();
+        for name in ["1.jpg", "1-original.png", "2.jpg", "2-original.webp", "notes.txt", "remote/abc123.jpg"] {
+            std::fs::write(covers.join(name), b"xx").unwrap();
+        }
+
+        let removed = remove_covers_except(&media, &[1].into_iter().collect());
+
+        assert_eq!((removed.files, removed.bytes), (3, 6));
+        for kept in ["1.jpg", "1-original.png", "notes.txt"] {
+            assert!(covers.join(kept).exists(), "{kept}");
+        }
+        for gone in ["2.jpg", "2-original.webp", "remote/abc123.jpg"] {
+            assert!(!covers.join(gone).exists(), "{gone}");
+        }
+        std::fs::remove_dir_all(&media).unwrap();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{in_local_library, read_store, write_store};

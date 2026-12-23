@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.9
+
+- Windows: Settings > Storage can now remove covers of titles that are not in your library, or clear the whole cover cache.
+
 ## 1.2.8
 
 - Android: fixed newer extensions failing with "No static method", which left their titles unloaded.

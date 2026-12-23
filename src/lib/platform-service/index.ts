@@ -62,6 +62,7 @@ export const platformService = {
   exitApp:           ()                                    => get().exitApp(),
 
   clearAppCache:     ()                                   => get().clearAppCache(),
+  removeUnusedCovers: (mediaDir: string, keepIds: number[]) => get().removeUnusedCovers(mediaDir, keepIds),
 
   checkForAppUpdate: ()                                    => get().checkForAppUpdate(),
   downloadAppUpdate: ()                                    => get().downloadAppUpdate(),

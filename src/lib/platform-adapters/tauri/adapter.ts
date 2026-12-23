@@ -246,4 +246,8 @@ export class TauriAdapter implements PlatformAdapter {
     await invoke('clear_app_cache')
   }
 
+  async removeUnusedCovers(mediaDir: string, keepIds: number[]): Promise<{ files: number; bytes: number }> {
+    return await invoke('remove_unused_covers', { mediaDir, keep: keepIds })
+  }
+
 }

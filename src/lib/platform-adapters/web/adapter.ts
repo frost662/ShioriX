@@ -133,5 +133,6 @@ export class WebAdapter implements PlatformAdapter {
   async exitApp(): Promise<void> {}
 
   async clearAppCache(): Promise<void> {}
+  async removeUnusedCovers(): Promise<{ files: number; bytes: number }> { return { files: 0, bytes: 0 } }
 
 }

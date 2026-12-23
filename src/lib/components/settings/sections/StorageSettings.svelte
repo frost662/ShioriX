@@ -339,6 +339,26 @@
     } finally { srvClearing = null }
   }
 
+  async function removeUnusedCovers() {
+    const mediaDir = srvStorage?.mediaDir
+    if (srvClearing || !mediaDir) return
+    srvClearing = 'unusedCovers'
+    try {
+      // If the library can't be read, nothing is deleted.
+      const keep = await tsunagu.libraryIds()
+      const removed = await platformService.removeUnusedCovers(mediaDir, keep)
+      addToast({ kind: 'success', title: t('settings.storage.clearedToast'), body: t('settings.storage.unusedCoversRemoved', { files: removed.files, size: formatBytes(removed.bytes) }) })
+      await loadServerStorage()
+    } catch (e) {
+      errorToast(t('settings.storage.clearFailedToast'), e)
+    } finally { srvClearing = null }
+  }
+
+  async function clearCovers() {
+    await clearCategory('covers')
+    clearBlobCache()
+  }
+
   async function loadDbBackups() {
     dbBackupsErr = null
     try { dbBackups = await tsunagu.databaseBackups() }
@@ -593,6 +613,21 @@
             <div class="s-row-info"><span class="s-label">{categoryLabel(c)}</span></div>
             <span class="s-desc" style="flex-shrink:0;white-space:nowrap">{t('settings.storage.sizeFiles', { size: formatBytes(c.bytes), count: c.fileCount })}</span>
           </div>
+          {#if c.key === 'covers'}
+            <div class="s-row">
+              <div class="s-row-info"><span class="s-desc">{t('settings.storage.coverCacheDesc')}</span></div>
+              <div style="display:flex;gap:8px;flex-shrink:0">
+                {#if !isExternalServer && supportsFilesystem}
+                  <button class="s-btn s-btn-accent" disabled={srvClearing !== null || c.bytes === 0} onclick={removeUnusedCovers}>
+                    {srvClearing === 'unusedCovers' ? '…' : t('settings.storage.removeUnusedCovers')}
+                  </button>
+                {/if}
+                <button class="s-btn s-btn-danger" disabled={srvClearing !== null || c.bytes === 0} onclick={clearCovers}>
+                  {srvClearing === 'covers' ? '…' : t('settings.storage.clearAllCovers')}
+                </button>
+              </div>
+            </div>
+          {/if}
         {/each}
       {:else if multiStorageInfos.length > 0}
         {#each multiStorageInfos as info}

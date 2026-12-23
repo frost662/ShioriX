@@ -74,6 +74,7 @@ export interface PlatformAdapter {
   exitApp():                     Promise<void>
 
   clearAppCache(): Promise<void>
+  removeUnusedCovers(mediaDir: string, keepIds: number[]): Promise<{ files: number; bytes: number }>
 
   // Null when this is already the newest release.
   checkForAppUpdate():                               Promise<AppUpdate | null>

@@ -91,6 +91,7 @@ pub fn run() {
             commands::storage::check_path_exists,
             commands::storage::create_directory,
             commands::storage::copy_into_library,
+            commands::storage::remove_unused_covers,
             commands::system::get_platform_ui_scale,
             commands::updater::check_update,
             commands::updater::download_update,
