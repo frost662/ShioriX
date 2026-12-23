@@ -42,6 +42,7 @@ import app.shiorix.mobile.update.AppUpdater
 import app.shiorix.mobile.core.SyncNsd
 import app.shiorix.mobile.ui.components.ShioriToast
 import app.shiorix.mobile.core.Core
+import app.shiorix.mobile.core.CoreExtensions
 import app.shiorix.mobile.core.TsunaguCore
 import app.shiorix.mobile.core.CoreHealth
 import app.shiorix.mobile.ui.components.CoreUnavailableBanner
@@ -176,6 +177,7 @@ class MainActivity : ComponentActivity() {
             ServerSync.check(this@MainActivity)
             if (isOnline()) {
                 runCatching { CoreMigration.run(this@MainActivity) }.onFailure { Log.w("MainActivity", "moving the library into the core failed", it) }
+                runCatching { CoreExtensions.registerAll(this@MainActivity) }.onFailure { Log.w("MainActivity", "handing extensions to the core failed", it) }
                 runCatching { CoreLibrary(this@MainActivity).flushPendingProgress() }.onFailure { Log.w("MainActivity", "sending queued progress failed", it) }
                 runCatching { MediaCache(this@MainActivity).syncLibrary() }.onFailure { Log.w("MainActivity", "library metadata sync failed", it) }
                 runCatching { TrackSync(this@MainActivity).syncLibrary() }.onFailure { Log.w("MainActivity", "tracker sync failed", it) }

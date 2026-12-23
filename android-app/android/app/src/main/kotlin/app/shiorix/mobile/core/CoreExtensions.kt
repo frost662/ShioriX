@@ -1,18 +1,22 @@
 package app.shiorix.mobile.core
 
 import android.content.Context
+import android.util.Log
 import androidx.core.content.edit
 import app.shiorix.mobile.backend.MediaContentType
 import app.shiorix.mobile.extension.ExtensionInstaller
 import app.shiorix.mobile.novel.NovelPluginCache
+import app.shiorix.mobile.repository.LocalRepositoryManager
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.Request
@@ -29,17 +33,51 @@ object CoreExtensions {
     private val network: NetworkHelper by injectLazy()
     private val lock = Mutex()
     @Volatile private var ids: Map<String, String>? = null
+    // Repository installs that failed, so they aren't retried for every title until ShioriX restarts.
+    private val failed = mutableSetOf<String>()
 
-    /** The core's ID for [packageName], uploading the phone's copy first when the core lacks it or it changed. */
+    /**
+     * The core's ID for [packageName], giving the core the extension first when it lacks it or it changed.
+     *
+     * The core only learns an extension's source ID when it installs it from a repository, and without that ID a Mihon
+     * import skips every title. So that's tried first; uploading the phone's file is for extensions added by hand.
+     */
     suspend fun id(context: Context, packageName: String, type: MediaContentType): String = lock.withLock {
         val file = fileOf(context, packageName, type) ?: throw ExtensionMissingException(packageName)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val stamp = "${file.length()}:${file.lastModified()}"
         val known = ids ?: installed(context)
-        known[packageName]?.takeIf { prefs.getString(packageName, null) == stamp }?.let { return it }
-        upload(context, file)
-        prefs.edit { putString(packageName, stamp) }
+        known[packageName]?.takeIf { prefs.getString(packageName, null) == stamp || "$packageName:$stamp" in failed }
+            ?.let { return it }
+        val repository = repositoryOf(context, packageName)
+        val linked = repository != null && runCatching { installFromRepository(context, repository, packageName) }
+            .onFailure {
+                Log.w("CoreExtensions", "the core couldn't install $packageName from its repository", it)
+                failed.add("$packageName:$stamp")
+            }.isSuccess
+        // The host runs the phone's own copy, so the core only needs a file when it has nothing at all.
+        if (!linked && (repository == null || packageName !in known)) upload(context, file)
+        if (linked || repository == null) prefs.edit { putString(packageName, stamp) }
         installed(context)[packageName] ?: throw IOException("The core didn't take $packageName")
+    }
+
+    /** Gives the core every extension on the phone, so imports and synced titles find their sources. */
+    suspend fun registerAll(context: Context) {
+        LocalRepositoryManager(context).getInstalledExtensions().forEach { ext ->
+            runCatching { id(context, ext.packageName, ext.contentType) }
+                .onFailure { Log.w("CoreExtensions", "couldn't hand ${ext.packageName} to the core", it) }
+        }
+    }
+
+    private suspend fun repositoryOf(context: Context, packageName: String): String? {
+        val manager = LocalRepositoryManager(context)
+        val repositoryId = manager.getInstalledExtensions().firstOrNull { it.packageName == packageName }?.repositoryId
+        return manager.getRepositories().firstOrNull { it.id == repositoryId }?.indexUrl
+    }
+
+    private suspend fun installFromRepository(context: Context, indexUrl: String, packageName: String) {
+        Core.query(context, "mutation Repo(\$u: String!) { addRepository(indexUrl: \$u) { id } }", buildJsonObject { put("u", indexUrl) })
+        Core.query(context, "mutation Install(\$p: String!) { installExtension(packageName: \$p) { id } }", buildJsonObject { put("p", packageName) })
     }
 
     /** Forgets what the core has, after the phone installs, updates or removes an extension. */
@@ -73,5 +111,5 @@ object CoreExtensions {
         }
     }
 
-    private const val PREFS = "core_extensions"
+    private const val PREFS = "core_extensions_v2"
 }

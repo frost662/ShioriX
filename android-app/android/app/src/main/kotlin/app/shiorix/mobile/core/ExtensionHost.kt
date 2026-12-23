@@ -2,12 +2,15 @@ package app.shiorix.mobile.core
 
 import android.content.Context
 import android.util.Log
+import app.shiorix.mobile.extension.ExtensionInstaller
 import app.shiorix.mobile.extension.ExtensionLoadException
 import app.shiorix.mobile.extension.ExtensionLoader
 import app.shiorix.mobile.extension.preferredSource
 import app.shiorix.mobile.novel.LoadedNovelExtension
+import app.shiorix.mobile.novel.NovelPluginCache
 import app.shiorix.mobile.novel.NovelItem
 import app.shiorix.mobile.novel.NovelPluginLoader
+import app.shiorix.mobile.repository.LocalRepositoryManager
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -335,7 +338,27 @@ class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.Extensi
         out.onError(unimplemented())
     }
 
-    private fun load(apk: File, extensionId: String, lang: String): Hosted {
+    /** The copy the phone installed itself: the one the user approved and whose signer is pinned. */
+    private fun ownCopy(extensionId: String): File? {
+        val installer = ExtensionInstaller(context)
+        return installer.installedFile(extensionId).takeIf { installer.isInstalled(extensionId) }
+            ?: NovelPluginCache.file(context, extensionId).takeIf { it.exists() }
+    }
+
+    // The core doesn't reload extensions that were uploaded to it, so after a restart they're loaded on first use.
+    @Synchronized
+    private fun loadOwn(extensionId: String): Hosted? {
+        loaded[extensionId]?.let { return it }
+        val file = ownCopy(extensionId) ?: return null
+        val lang = runBlocking { LocalRepositoryManager(context).getInstalledExtensions() }
+            .firstOrNull { it.packageName == extensionId }?.lang.orEmpty()
+        return runCatching { load(file, extensionId, lang) }
+            .onFailure { Log.w(TAG, "loading $extensionId failed", it) }
+            .getOrNull()
+    }
+
+    private fun load(file: File, extensionId: String, lang: String): Hosted {
+        val apk = ownCopy(extensionId) ?: file
         if (apk.extension == "js") {
             val plugin = runBlocking { NovelPluginLoader.load(context, extensionId, apk.readText()) }
             return Hosted(extensionId, plugin.version, plugin).also { loaded[extensionId] = it }
@@ -362,7 +385,7 @@ class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.Extensi
     }
 
     private fun sourceOf(extensionId: String): Any =
-        loaded[extensionId]?.source
+        (loaded[extensionId] ?: loadOwn(extensionId))?.source
             ?: throw StatusRuntimeException(Status.NOT_FOUND.withDescription("extension not found: $extensionId"))
 
     private fun mangaPage(extensionId: String, list: List<SManga>, hasNext: Boolean): Sandbox.SearchResponse {

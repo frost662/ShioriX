@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.6
+
+- Android: fixed Mihon backup import adding 0 titles.
+- Android: fixed synced titles not appearing in the library.
+- Android: the import message now says how many titles were skipped and why.
+
 ## 1.2.5
 
 - Fixed: checking for updates no longer fails with "HTTP 403" when GitHub's request limit is reached.

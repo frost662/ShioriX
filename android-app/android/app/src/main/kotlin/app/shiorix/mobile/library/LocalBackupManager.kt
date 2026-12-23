@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.util.Log
 import app.shiorix.mobile.core.Core
+import app.shiorix.mobile.core.CoreExtensions
 import app.shiorix.mobile.remote.str
 import app.shiorix.mobile.remote.strOrNull
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -157,6 +158,8 @@ class LocalBackupManager(private val context: Context) {
     /** Merges a Mihon/Tachiyomi backup into the phone's library, which lives in its own Tsunagu. */
     private suspend fun importMihon(file: File): RestoreResult {
         val core = Core.ready(context)
+        // The import only takes titles whose source the core knows.
+        CoreExtensions.registerAll(context)
         val request = Request.Builder()
             .url("${core.baseUrl}/api/backups/import-file")
             .header("Authorization", "Bearer ${core.token}")
@@ -169,8 +172,14 @@ class LocalBackupManager(private val context: Context) {
                 it.isSuccessful -> {
                     val counts = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
                     val manga = counts?.get("mangaImported")?.jsonPrimitive?.contentOrNull
+                    val skipped = counts?.get("mangaSkipped")?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
+                    val missing = if (skipped > 0) {
+                        ". $skipped skipped because their source isn't installed. Install those extensions, then import the backup again"
+                    } else {
+                        ""
+                    }
                     RestoreResult.Restored(
-                        if (manga != null) "Mihon backup imported: $manga titles added to your library" else "Mihon backup imported",
+                        if (manga != null) "Mihon backup imported: $manga titles added to your library$missing" else "Mihon backup imported",
                         restartRequired = false,
                     )
                 }
