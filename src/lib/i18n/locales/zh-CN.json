@@ -893,7 +893,6 @@
 			"image": "图像",
 			"layout": "布局",
 			"layoutAuto": "自动",
-			"layoutPaged": "分页",
 			"layoutStrip": "长条",
 			"minimumZoomFit": "禁止缩小至适配比例以下",
 			"leftToRight": "从左到右",
@@ -937,7 +936,10 @@
 			"filterGrayscale": "灰度",
 			"filterInvert": "反色",
 			"preloadLess": "减少预加载页数",
-			"preloadMore": "增加预加载页数"
+			"preloadMore": "增加预加载页数",
+			"layoutSingle": "单页",
+			"layoutDouble": "双页",
+			"layoutAutoDesc": "漫画使用单页，韩漫、国漫和条漫使用长条。"
 		},
 		"stripPageAlt": "{{chapter}} – 第 {{page}} 页"
 	},
@@ -1691,7 +1693,7 @@
 			"contrast": "优化对比度",
 			"contrastDesc": "锐化浅色页面上的深色线条，最适合黑白漫画",
 			"defaultLayout": "默认布局",
-			"defaultLayoutDesc": "打开章节时的默认布局",
+			"defaultLayoutDesc": "自动模式下，日漫使用单页，韩漫和国漫使用长条",
 			"dirLtr": "从左到右",
 			"dirRtl": "从右到左",
 			"fitHeight": "适高",
@@ -1704,10 +1706,7 @@
 			"markOnSkip": "跳章时标记已读",
 			"markOnSkipDesc": "手动跳到下一章时将当前章节标记为已读",
 			"pageAuto": "自动",
-			"pagePaged": "分页",
 			"pageStrip": "长条",
-			"doublePage": "双页跨页",
-			"doublePageDesc": "在分页布局中并排显示两页",
 			"singleCoverPage": "封面单页",
 			"singleCoverPageDesc": "第一页单独显示，之后的页面成对显示",
 			"pageGap": "页间距",
@@ -1728,7 +1727,9 @@
 			"transitionDesc": "翻页时播放的动效，包括滑动翻页",
 			"transitionFade": "淡入",
 			"transitionSlide": "滑动",
-			"transitionTurn": "翻转"
+			"transitionTurn": "翻转",
+			"pageSingle": "单页",
+			"pageDouble": "双页"
 		},
 		"server": {
 			"advancedTitle": "高级",

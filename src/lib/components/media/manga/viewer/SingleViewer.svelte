@@ -1,5 +1,6 @@
 <script lang="ts">
   import { readerState } from "#lib/state/mangaReader.svelte.ts";
+  import type { FitMode } from "#lib/types/settings.ts";
   import type { PeelGeometry } from "#lib/components/media/manga/lib/pagePeel.ts";
   import PanelSkeleton from "#lib/components/media/manga/viewer/PanelSkeleton.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -8,18 +9,36 @@
     imgCls:       string;
     src:          string | null;
     zoom:         number;
+    fitMode:      FitMode;
+    effectiveWidth:  number | undefined;
+    effectiveHeight: number | undefined;
     incomingSrc?: string | null;
     peel?:        PeelGeometry | null;
     onError?:     () => void;
   }
 
-  const { imgCls, src, zoom, incomingSrc = null, peel = null, onError }: Props = $props();
+  const { imgCls, src, zoom, fitMode, effectiveWidth, effectiveHeight, incomingSrc = null, peel = null, onError }: Props = $props();
+
+  let natural = $state<{ src: string; width: number; height: number } | null>(null);
+
+  function recordSize(e: Event) {
+    const img = e.currentTarget as HTMLImageElement;
+    if (src && img.naturalHeight > 0) natural = { src, width: img.naturalWidth, height: img.naturalHeight };
+  }
+
+  // An explicit width, so each fit mode really fills what it names and zoom changes the layout, not just the picture.
+  const pageWidth = $derived.by(() => {
+    if (!natural || natural.src !== src || !effectiveWidth || !effectiveHeight) return undefined;
+    const tall = Math.max(120, effectiveHeight - 80) * (natural.width / natural.height);
+    const base = fitMode === "height" ? tall
+      : fitMode === "screen" ? Math.min(effectiveWidth, tall)
+      : fitMode === "original" ? natural.width
+      : effectiveWidth;
+    return Math.round(base * zoom);
+  });
 </script>
 
-<div
-  class="inspect-wrap"
-  style={`transform:scale(${zoom}) translate(${readerState.inspectPanX / zoom}px,${readerState.inspectPanY / zoom}px)`}
->
+<div class="inspect-wrap">
   {#if src}
     <div
       class="peel-stack"
@@ -53,7 +72,11 @@
         class="peel-front {imgCls}"
         decoding="async"
         draggable="false"
+        onload={recordSize}
         onerror={() => onError?.()}
+        style:width={pageWidth != null ? `${pageWidth}px` : undefined}
+        style:max-width={pageWidth != null ? "none" : undefined}
+        style:max-height={pageWidth != null ? "none" : undefined}
         style:clip-path={peel?.outgoingClip ?? "none"}
       />
       {#if peel && peel.creaseLength > 4}
@@ -87,13 +110,13 @@
 </div>
 
 <style>
-  .inspect-wrap { display: flex; align-items: center; justify-content: center; transform-origin: center center; will-change: transform; }
+  .inspect-wrap { display: flex; align-items: center; justify-content: center; }
 
   .peel-stack { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-void); }
   .peel-stack.peeling { overflow: hidden; }
 
   /* No sizing here: it would beat PageView's fit-mode classes in the cascade */
-  .peel-front { position: relative; z-index: 2; }
+  .peel-front { position: relative; z-index: 2; flex-shrink: 0; }
 
   .peel-under {
     position: absolute;
@@ -141,7 +164,7 @@
 
   .page-loader { border-radius: var(--radius-sm); display: flex; align-items: stretch; }
   .page-loader-single {
-    width: min(100%, var(--effective-width, 100%));
+    width: calc((var(--visual-vh, 100vh) - 80px) * 2 / 3);
     max-width: var(--effective-width, 100%);
     max-height: calc(var(--visual-vh, 100vh) - 80px);
     aspect-ratio: 2 / 3;

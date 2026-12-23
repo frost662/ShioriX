@@ -2,7 +2,7 @@
   import type { Icon } from "#lib/types/index.ts";
   import { onDestroy } from "svelte";
   import {
-    X, Check, Trash, PencilSimple,
+    X, Check, Trash, PencilSimple, File,
     Rows, BookOpen, MonitorPlay, Sparkle, Prohibit,
     ArrowsLeftRight, ArrowsIn, ArrowsOut, ArrowsVertical, ArrowsHorizontal,
   } from "phosphor-svelte";
@@ -12,6 +12,7 @@
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import MediaSettingsPanel from "#lib/components/media/shared/MediaSettingsPanel.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import { layoutChoice, layoutPatch, type LayoutChoice } from "#lib/components/media/manga/lib/autoLayout.ts";
   import { TAP_ZONE_LAYOUT_OPTIONS } from "#lib/components/media/manga/lib/tapZones.ts";
 
   interface Props {
@@ -61,6 +62,7 @@
     };
     return override ? { ...base, ...override } : base;
   });
+  const chosenLayout = $derived(layoutChoice(rawStyle, effectiveSettings.doublePage));
   const zoomMin = $derived(effectiveSettings.readerZoomMinFit ? 1 : ZOOM_MIN);
 
   let presetSaving    = $state(false);
@@ -134,10 +136,11 @@
     { value: "original", label: "reader.settings.fitOriginal", icon: ArrowsOut },
   ];
 
-  const styleOptions: { value: string; label: MessageKey; icon: Icon }[] = [
-    { value: "auto",      label: "reader.settings.layoutAuto",   icon: Sparkle },
-    { value: "paged",     label: "reader.settings.layoutPaged",  icon: BookOpen },
-    { value: "strip",     label: "reader.settings.layoutStrip",  icon: Rows },
+  const styleOptions: { value: LayoutChoice; label: MessageKey; icon: Icon }[] = [
+    { value: "auto",   label: "reader.settings.layoutAuto",   icon: Sparkle },
+    { value: "single", label: "reader.settings.layoutSingle", icon: File },
+    { value: "double", label: "reader.settings.layoutDouble", icon: BookOpen },
+    { value: "strip",  label: "reader.settings.layoutStrip",  icon: Rows },
   ];
 
   const transitionOptions: { value: string; label: MessageKey; icon: Icon }[] = [
@@ -179,23 +182,17 @@
     <div class="msp-tiles msp-layout-tiles">
       {#each styleOptions as o}
         {@const Icon = o.icon}
-        <button class="msp-tile" class:on={rawStyle === o.value}
-          onclick={() => onApplySettings({ pageStyle: o.value as typeof PAGE_STYLES[number] })}>
-          <Icon size={17} weight={rawStyle === o.value ? "fill" : "light"} />
+        <button class="msp-tile" class:on={chosenLayout === o.value} aria-pressed={chosenLayout === o.value}
+          onclick={() => onApplySettings(layoutPatch(o.value))}>
+          <Icon size={17} weight={chosenLayout === o.value ? "fill" : "light"} />
           <span class="msp-tile-label">{t(o.label)}</span>
         </button>
       {/each}
     </div>
-
-    {#if rawStyle === "paged"}
-      <div class="msp-row">
-        <span>{t("reader.settings.doublePage")}</span>
-        <button class="msp-toggle" class:on={effectiveSettings.doublePage ?? false}
-          role="switch" aria-checked={effectiveSettings.doublePage ?? false} aria-label={t("reader.settings.doublePage")}
-          onclick={() => onApplySettings({ doublePage: !(effectiveSettings.doublePage ?? false) })}
-        ><span class="msp-toggle-knob"></span></button>
-      </div>
+    {#if chosenLayout === "auto"}
+      <p class="msp-hint">{t("reader.settings.layoutAutoDesc")}</p>
     {/if}
+
     {#if style === "double"}
       <div class="msp-row">
         <span>{t("reader.settings.singleCoverPage")}</span>
@@ -470,7 +467,7 @@
 </MediaSettingsPanel>
 
 <style>
-  .msp-layout-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .msp-layout-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .msp-seg-btn { display: flex; align-items: center; justify-content: center; gap: 5px; }
   .msp-tap-zones { display: flex; flex-direction: column; gap: var(--sp-2); }
   .msp-tap-zone-set { display: flex; flex-direction: column; gap: var(--sp-1); }

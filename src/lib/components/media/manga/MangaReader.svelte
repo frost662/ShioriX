@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { onMount, untrack }              from "svelte";
+  import { onMount, untrack, tick }              from "svelte";
   import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN } from "#lib/state/mangaReader.svelte.ts";
   import type { PageStyle }                              from "#lib/state/mangaReader.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { app, appState }                 from "#lib/state/app.svelte.ts";
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
-  import { resolveUrl, preloadImage, measureAspect, measureNear, getCachedAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { resolveUrl, preloadImage, measureAspect, measureNear, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
@@ -14,7 +14,7 @@
   import { markChapterRead, toggleBookmark }                 from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
-  import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { beforeQuit }                                      from "#lib/state/quit.svelte.ts";
@@ -32,6 +32,7 @@
   import TapZonePreview                                      from "#lib/components/media/manga/TapZonePreview.svelte";
   import ReaderProgressBar                                   from "#lib/components/media/manga/ReaderProgressBar.svelte";
   import ReaderOverlay                                       from "#lib/components/media/manga/ReaderOverlay.svelte";
+  import { LAYOUT_CHOICES, layoutChoice, layoutPatch, medianAspect, prefersLongStrip }                  from "#lib/components/media/manga/lib/autoLayout.ts";
   import ReaderPresetPanel                                   from "#lib/components/media/manga/ReaderPresetPanel.svelte";
 
   const useBlob = false;
@@ -46,21 +47,11 @@
   const fit            = $derived((effectiveReaderSettings.fitMode ?? "width") as ReaderSettings["fitMode"]);
   const rawStyle       = $derived((effectiveReaderSettings.pageStyle ?? "auto") as typeof PAGE_STYLES[number]);
   const zoomMin        = $derived(effectiveReaderSettings.readerZoomMinFit ? 1 : ZOOM_MIN);
-  const wideContainer  = $derived(readerState.containerWidth > 0 && readerState.containerHeight > 0 && readerState.containerWidth / readerState.containerHeight > 1.25);
-  let layoutAspectRevision = $state(0);
-  const autoDoubleFits = $derived.by(() => {
-    void layoutAspectRevision;
-    if (!readerState.containerWidth || !readerState.containerHeight || !readerState.pageUrls.length) return false;
-    const firstPage = effectiveReaderSettings.offsetDoubleSpreads ? 1 : 0;
-    const urls = readerState.pageUrls.slice(firstPage, firstPage + 2);
-    const spreadAspect = urls.reduce((sum, url) => sum + (getCachedAspect(url) ?? 2 / 3), 0);
-    if (!spreadAspect) return false;
-    if (fit === "screen") return true;
-    return readerState.containerWidth / spreadAspect <= readerState.containerHeight;
-  });
+  let autoAspect = $state<number | undefined>(undefined);
+  const autoStrip      = $derived(prefersLongStrip(readerState.activeManga, autoAspect));
   const style          = $derived(
     rawStyle === "auto"
-      ? !wideContainer ? "longstrip" : autoDoubleFits ? "double" : "single"
+      ? autoStrip ? "longstrip" : "single"
       : rawStyle === "strip" ? "longstrip"
       : effectiveReaderSettings.doublePage ? "double" : "single"
   );
@@ -201,15 +192,21 @@
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
   let progressTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // Auto looks at the shape of the first few pages; the opening one is often a cover, so it is skipped.
   $effect(() => {
-    if (rawStyle !== "auto" || !wideContainer || !readerState.pageUrls.length) return;
-    const firstPage = effectiveReaderSettings.offsetDoubleSpreads ? 1 : 0;
-    const urls = readerState.pageUrls.slice(firstPage, firstPage + 2);
+    if (rawStyle !== "auto") return;
+    const all = readerState.pageUrls;
+    const urls = all.length > 3 ? all.slice(1, 4) : all;
+    if (!urls.length) return;
     let active = true;
-    void Promise.all(urls.map(url => measureAspect(url, useBlob, 999, "spread"))).then(() => {
-      if (active) layoutAspectRevision++;
+    void Promise.all(urls.map(url => measureAspect(url, useBlob, 999, "spread"))).then((aspects) => {
+      if (active) autoAspect = medianAspect(aspects);
     });
     return () => { active = false; };
+  });
+  $effect(() => {
+    void readerState.activeManga?.id;
+    untrack(() => { autoAspect = undefined; });
   });
 
   function maybeMarkCurrentRead() {
@@ -311,37 +308,9 @@
   function setReaderZoom(value: number, clientX?: number, clientY?: number) {
     const next = clampZoom(value, zoomMin);
     if (next === zoom) return;
-    if (style === "longstrip") {
-      captureZoomAnchor(containerEl, style, zoomAnchor, clientX, clientY);
-      applySettings({ readerZoom: next });
-      restoreZoomAnchor(containerEl, zoomAnchor);
-      return;
-    }
-
-    const container = containerEl;
-    const target = queryInspectImage(container);
-    if (container && target && zoom > 0) {
-      const rect = target.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2 - readerState.inspectPanX;
-      const centerY = rect.top + rect.height / 2 - readerState.inspectPanY;
-      const anchorX = clientX ?? containerRect.left + container.clientWidth / 2;
-      const anchorY = clientY ?? containerRect.top + container.clientHeight / 2;
-      const relativeX = anchorX - centerX;
-      const relativeY = anchorY - centerY;
-      const ratio = next / zoom;
-      const [panX, panY] = clampInspectPan(
-        target,
-        container,
-        next,
-        relativeX + (readerState.inspectPanX - relativeX) * ratio,
-        relativeY + (readerState.inspectPanY - relativeY) * ratio,
-      );
-      readerState.inspectPanX = panX;
-      readerState.inspectPanY = panY;
-    }
-    if (next <= 1) readerState.resetInspect();
+    captureZoomAnchor(containerEl, style, zoomAnchor, clientX, clientY, queryInspectImage(containerEl));
     applySettings({ readerZoom: next });
+    void tick().then(() => restoreZoomAnchor(containerEl, zoomAnchor));
   }
 
   const startAtLast          = () => { startPosRef.current = "last"; };
@@ -415,7 +384,10 @@
     lastPage:         () => lastPage,
     adjustZoom:       (d) => setReaderZoom(zoom + d),
     resetZoom:        () => setReaderZoom(1.0),
-    cycleStyle:       () => { const idx = PAGE_STYLES.indexOf(rawStyle); applySettings({ pageStyle: PAGE_STYLES[(idx + 1) % PAGE_STYLES.length] as PageStyle }); },
+    cycleStyle:       () => {
+      const idx = LAYOUT_CHOICES.indexOf(layoutChoice(rawStyle, effectiveReaderSettings.doublePage));
+      applySettings(layoutPatch(LAYOUT_CHOICES[(idx + 1) % LAYOUT_CHOICES.length]!));
+    },
     toggleDirection:  () => applySettings({ readingDirection: rtl ? "ltr" : "rtl" }),
     openSettings:     () => { app.setSettingsOpen(true); },
     toggleBookmark:   () => toggleBookmark(displayChapter, readerState.pageNumber, currentGroup),

@@ -6,7 +6,7 @@
   import { readerState }        from "#lib/state/mangaReader.svelte.ts";
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
-  import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { createPageGestures } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { READ_LINE_PCT, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -657,7 +657,11 @@
 
   $effect(() => {
     void readerState.pageNumber;
-    if (style !== "longstrip" && containerEl) containerEl.scrollTo(0, 0);
+    const el = containerEl;
+    if (style === "longstrip" || !el) return;
+    el.scrollTo(0, 0);
+    // A page wider than the window opens on the side it is read from.
+    if (untrack(() => rtl)) requestAnimationFrame(() => { el.scrollLeft = el.scrollWidth; });
   });
 
   let lastTrackedPage    = 0;
@@ -767,8 +771,6 @@
     getContainer:    () => containerEl,
     isLongstrip:     () => style === "longstrip",
     getZoom:         () => zoom,
-    getPan:          () => ({ x: readerState.inspectPanX, y: readerState.inspectPanY }),
-    setPan:          (x, y) => { readerState.inspectPanX = x; readerState.inspectPanY = y; },
     getPinch:        () => pinch,
     onSwipe:         (forward) => onSwipe(forward),
     onWheelZoom:     (e) => onWheel(e),
@@ -792,23 +794,6 @@
     } else {
       pinch = null;
     }
-  });
-
-  $effect(() => {
-    void effectiveWidth;
-    void effectiveHeight;
-    void currentGroup;
-    void pageReady;
-    if (style === "longstrip" || zoom <= 1) { readerState.resetInspect(); return; }
-    const [panX, panY] = clampInspectPan(
-      queryInspectImage(containerEl),
-      containerEl,
-      zoom,
-      readerState.inspectPanX,
-      readerState.inspectPanY,
-    );
-    if (panX !== readerState.inspectPanX) readerState.inspectPanX = panX;
-    if (panY !== readerState.inspectPanY) readerState.inspectPanY = panY;
   });
 
   let tapTimer: ReturnType<typeof setTimeout> | null = null;
@@ -918,7 +903,8 @@
           onError={onPageImgError}
         />
       {:else}
-        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} {zoom} onError={onPageImgError} />
+        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} {zoom} {fitMode}
+          {effectiveWidth} {effectiveHeight} onError={onPageImgError} />
       {/if}
     </div>
   {/if}
@@ -927,19 +913,22 @@
 <style>
   .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
-  .viewer.paged.zoomed { overflow: hidden; }
+  /* A visible scrollbar would narrow the page, which resizes it, which removes the scrollbar again. */
+  .viewer.paged { scrollbar-width: none; }
   .viewer:focus { outline: none; }
   .viewer.inspect-active { cursor: grab; }
   .viewer.inspect-active:active { cursor: grabbing; }
 
   .viewer.swipeable { touch-action: pan-y; }
-  .viewer.swipeable.inspect-active { touch-action: none; }
+  .viewer.swipeable.inspect-active { touch-action: pan-x pan-y; }
   :global(.pinch-active) .viewer { touch-action: none; }
 
   .page-stage {
     display: flex;
     justify-content: center;
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
+    flex-shrink: 0;
     perspective: 1200px;
     transform: translateX(0) rotateY(0deg);
     opacity: var(--turn-op, 1);

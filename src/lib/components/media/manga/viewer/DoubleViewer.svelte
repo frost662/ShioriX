@@ -50,6 +50,7 @@
   }: Props = $props();
 
   let loadedAspects = $state<Record<string, number>>({});
+  let naturalHeight = $state<number | undefined>(undefined);
 
   function aspectForPage(pg: number | null): number {
     if (pg == null) return 2 / 3;
@@ -63,7 +64,10 @@
     if (index < 0 || srcs[index] !== src) return;
     const img = e.currentTarget as HTMLImageElement;
     const url = readerState.pageUrls[pg - 1];
-    if (url && img.naturalHeight > 0) loadedAspects[url] = img.naturalWidth / img.naturalHeight;
+    if (url && img.naturalHeight > 0) {
+      loadedAspects[url] = img.naturalWidth / img.naturalHeight;
+      naturalHeight = img.naturalHeight;
+    }
   }
 
   const idle = $derived.by(() => {
@@ -105,15 +109,17 @@
 
   const spreadHeight = $derived.by(() => {
     if (!effectiveWidth || !effectiveHeight || !spreadAspect) return undefined;
-    if (fitMode === "original") return effectiveHeight;
-    return Math.min(effectiveHeight, effectiveWidth / spreadAspect);
+    // The 4px keeps the gutter between the two pages from pushing the spread past the window.
+    const wide = (effectiveWidth - 4) / spreadAspect;
+    const base = fitMode === "width" ? wide
+      : fitMode === "height" ? effectiveHeight
+      : fitMode === "original" ? naturalHeight ?? effectiveHeight
+      : Math.min(effectiveHeight, wide);
+    return Math.round(base * zoom);
   });
 </script>
 
-<div
-  class="inspect-wrap"
-  style={`transform:scale(${zoom}) translate(${readerState.inspectPanX / zoom}px,${readerState.inspectPanY / zoom}px)`}
->
+<div class="inspect-wrap" style:--spread-h={spreadHeight != null ? `${spreadHeight}px` : undefined}>
   {#if pageGroups.length}
     <div
       class="double-wrap"
@@ -239,8 +245,6 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    transform-origin: center center;
-    will-change: transform;
   }
 
   .double-wrap {

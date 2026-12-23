@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.12
+
+- Windows: zoomed pages stay centred, and pages larger than the window scroll from the top (drag or mouse wheel).
+- Windows: Fit width, height, screen and 1:1 now each size the page as named, in single and double page.
+- Windows: layouts are now Auto, Single, Double and Long strip. Auto opens manga one page at a time and manhwa, manhua and webtoons as a long strip.
+
 ## 1.2.11
 
 - Android: the reader panel now has vertical layout options (page gap, side margins), tap-zone controls, page turn animation, volume key page turning, background and page colors, rotation lock, brightness, keep screen on and an always-visible page number.

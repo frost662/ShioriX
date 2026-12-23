@@ -18,15 +18,20 @@ export function captureZoomAnchor(
   anchor: ZoomAnchor,
   clientX?: number,
   clientY?: number,
+  pageEl?: HTMLElement | null,
 ) {
-  if (!containerEl || style !== "longstrip") return;
+  if (!containerEl) return;
   anchor.el = null;
   const containerRect = containerEl.getBoundingClientRect();
   const x = clientX ?? containerRect.left + containerEl.clientWidth / 2;
   const y = clientY ?? containerRect.top + containerEl.clientHeight / 2;
   let target: HTMLElement | null = null;
   let bestDistance = Infinity;
-  for (const img of containerEl.querySelectorAll<HTMLElement>("img[data-local-page]")) {
+  // Paged layouts have one thing to hold on to; the strip picks whichever page is under the pointer.
+  const pages = style === "longstrip"
+    ? containerEl.querySelectorAll<HTMLElement>("img[data-local-page]")
+    : pageEl ? [pageEl] : [];
+  for (const img of pages) {
     const rect = img.getBoundingClientRect();
     const dx = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
     const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;

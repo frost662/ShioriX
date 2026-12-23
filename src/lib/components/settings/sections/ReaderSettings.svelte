@@ -3,10 +3,11 @@
   import type { Settings, FitMode } from '#lib/types/settings.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { TAP_ZONE_LAYOUT_OPTIONS } from '#lib/components/media/manga/lib/tapZones.ts'
+  import { layoutChoice, layoutPatch, type LayoutChoice } from '#lib/components/media/manga/lib/autoLayout.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
   import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
-  const PAGE_STYLE_OPTIONS: [Settings['pageStyle'], MessageKey][] = [['auto','settings.reader.pageAuto'],['paged','settings.reader.pagePaged'],['strip','settings.reader.pageStrip']]
+  const PAGE_STYLE_OPTIONS: [LayoutChoice, MessageKey][] = [['auto','settings.reader.pageAuto'],['single','settings.reader.pageSingle'],['double','settings.reader.pageDouble'],['strip','settings.reader.pageStrip']]
   const TRANSITION_OPTIONS: [Settings['transition'], MessageKey][] = [['none','common.none'],['fade','settings.reader.transitionFade'],['slide','settings.reader.transitionSlide'],['flip','settings.reader.transitionTurn']]
   const READING_DIR_OPTIONS: [Settings['readingDirection'], MessageKey][] = [['ltr','settings.reader.dirLtr'],['rtl','settings.reader.dirRtl']]
   const BAR_POS_OPTIONS: [NonNullable<Settings['barPosition']>, MessageKey][] = [['top','settings.reader.barTop'],['left','settings.reader.barLeft'],['right','settings.reader.barRight']]
@@ -20,12 +21,9 @@
     <div class="s-section-body">
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.defaultLayout')}</span><span class="s-desc">{t('settings.reader.defaultLayoutDesc')}</span></div>
-        <SettingSelect value={settingsState.settings.pageStyle} options={translatedOptions(PAGE_STYLE_OPTIONS)} onchange={(v) => updateSettings({ pageStyle: v })} />
+        <SettingSelect value={layoutChoice(settingsState.settings.pageStyle, settingsState.settings.doublePage)} options={translatedOptions(PAGE_STYLE_OPTIONS)} onchange={(v) => updateSettings(layoutPatch(v))} />
       </div>
-      {#if settingsState.settings.pageStyle === 'paged'}
-        <SettingToggle label={t('settings.reader.doublePage')} desc={t('settings.reader.doublePageDesc')} checked={settingsState.settings.doublePage} onchange={(v) => updateSettings({ doublePage: v })} />
-      {/if}
-      {#if settingsState.settings.pageStyle === 'auto' || (settingsState.settings.pageStyle === 'paged' && settingsState.settings.doublePage)}
+      {#if settingsState.settings.pageStyle === 'paged' && settingsState.settings.doublePage}
         <SettingToggle label={t('settings.reader.singleCoverPage')} desc={t('settings.reader.singleCoverPageDesc')} checked={settingsState.settings.offsetDoubleSpreads} onchange={(v) => updateSettings({ offsetDoubleSpreads: v })} />
       {/if}
       <div class="s-row">

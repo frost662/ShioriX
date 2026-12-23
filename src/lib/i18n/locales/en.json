@@ -360,12 +360,9 @@
     "reader": {
       "pageLayoutTitle": "Page Layout",
       "defaultLayout": "Default layout",
-      "defaultLayoutDesc": "How chapters open by default",
+      "defaultLayoutDesc": "Auto uses single page for manga and long strip for manhwa and manhua",
       "pageAuto": "Auto",
-      "pagePaged": "Paged",
-      "pageStrip": "Strip",
-      "doublePage": "Double-page spreads",
-      "doublePageDesc": "Show two pages side by side when using the paged layout",
+      "pageStrip": "Long strip",
       "singleCoverPage": "Single cover page",
       "singleCoverPageDesc": "Show the first page alone, then pair the following pages",
       "transition": "Transition",
@@ -413,7 +410,9 @@
       "markOnSkip": "Mark read when skipping",
       "markOnSkipDesc": "Marks the current chapter read when you manually jump to the next",
       "preload": "Pages to preload",
-      "preloadDesc": "How many pages ahead to fetch in the background while reading"
+      "preloadDesc": "How many pages ahead to fetch in the background while reading",
+      "pageSingle": "Single page",
+      "pageDouble": "Double page"
     },
     "shell": {
       "tabGeneral": "General",
@@ -1274,7 +1273,6 @@
       "image": "Image",
       "layout": "Layout",
       "layoutAuto": "Auto",
-      "layoutPaged": "Paged",
       "layoutStrip": "Strip",
       "minimumZoomFit": "Prevent zooming below fit",
       "leftToRight": "Left to right",
@@ -1318,7 +1316,10 @@
       "filterGrayscale": "Grayscale",
       "filterInvert": "Inverted",
       "preloadLess": "Preload fewer pages",
-      "preloadMore": "Preload more pages"
+      "preloadMore": "Preload more pages",
+      "layoutSingle": "Single",
+      "layoutDouble": "Double",
+      "layoutAutoDesc": "Single page for manga, long strip for manhwa, manhua and webtoons."
     },
     "stripPageAlt": "{{chapter}} – Page {{page}}",
     "noPages": "This chapter has no pages right now. The source may be down, or the chapter may have been removed.",

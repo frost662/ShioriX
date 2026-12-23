@@ -63,8 +63,6 @@ class ReaderState {
   turning          = $state(false);
   turnDir          = $state<1 | -1>(1);
 
-  inspectPanX      = $state(0);
-  inspectPanY      = $state(0);
 
   resumePage       = $state(0);
   resumeOffset     = 0;
@@ -111,10 +109,6 @@ class ReaderState {
     this.resumeVisible    = false;
   }
 
-  resetInspect() {
-    this.inspectPanX = 0;
-    this.inspectPanY = 0;
-  }
 
   closeAllPopovers(): boolean {
     if (this.chapterPickerOpen) { this.chapterPickerOpen = false; return true; }
