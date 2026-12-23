@@ -2,6 +2,10 @@ package app.shiorix.mobile.core
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.shiorix.mobile.backend.unsetAsNull
 import app.shiorix.mobile.extension.ExtensionInstaller
 import app.shiorix.mobile.extension.ExtensionLoadException
 import app.shiorix.mobile.extension.ExtensionLoader
@@ -41,6 +45,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "ExtensionHost"
 private val RESOLUTION = Regex("""(\d{3,4})\s*[pP]""")
+
+/** The latest title that couldn't be fetched, so the Sync page can say why titles are still loading. */
+object FetchProblem {
+    var last by mutableStateOf<String?>(null)
+}
 
 class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.ExtensionServiceImplBase() {
 
@@ -155,20 +164,39 @@ class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.Extensi
         out.reply(Sandbox.GetFilterListResponse.getDefaultInstance())
     }
 
-    override fun getDetails(request: Sandbox.EntryRequest, out: StreamObserver<Sandbox.EntryDetails>) = call(out) {
+    /** A name for a title whose source didn't give one: the paired device's, or failing that its address. */
+    private fun titleFor(extensionId: String, entryId: String): String =
+        SyncTitles.find(context, extensionId, entryId)
+            ?: entryId.substringBefore('?').trimEnd('/').substringAfterLast('/').replace('-', ' ').replace('_', ' ')
+                .ifBlank { entryId }
+
+    private fun SManga.ensureTitle(extensionId: String, entryId: String) {
+        if (unsetAsNull { title }.isNullOrBlank()) title = titleFor(extensionId, entryId)
+    }
+
+    private fun SAnime.ensureTitle(extensionId: String, entryId: String) {
+        if (unsetAsNull { title }.isNullOrBlank()) title = titleFor(extensionId, entryId)
+    }
+
+    override fun getDetails(request: Sandbox.EntryRequest, out: StreamObserver<Sandbox.EntryDetails>) = call(out, request.extensionId) {
         val key = entryKey(request.extensionId, request.sourceEntryId)
         when (val source = sourceOf(request.extensionId)) {
             is Source -> runBlocking {
                 val stub = mangas[key] ?: SManga.create().apply { url = request.sourceEntryId }
+                // Some sources read the name while fetching, and many return details without one.
+                stub.ensureTitle(request.extensionId, request.sourceEntryId)
                 val manga = source.getMangaUpdate(stub, emptyList(), fetchDetails = true, fetchChapters = false).manga
                 manga.url = request.sourceEntryId
+                if (unsetAsNull { manga.title }.isNullOrBlank()) manga.title = stub.title
                 mangas[key] = manga
                 manga.toDetails()
             }
             is AnimeSource -> runBlocking {
                 val stub = animes[key] ?: SAnime.create().apply { url = request.sourceEntryId }
+                stub.ensureTitle(request.extensionId, request.sourceEntryId)
                 val anime = source.getAnimeDetails(stub)
                 anime.url = request.sourceEntryId
+                if (unsetAsNull { anime.title }.isNullOrBlank()) anime.title = stub.title
                 animes[key] = anime
                 anime.toDetails()
             }
@@ -205,6 +233,7 @@ class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.Extensi
         val source = sourceOf(request.extensionId) as? Source ?: throw unimplemented()
         val key = entryKey(request.extensionId, request.sourceEntryId)
         val stub = mangas[key] ?: SManga.create().apply { url = request.sourceEntryId }
+        stub.ensureTitle(request.extensionId, request.sourceEntryId)
         val list = runBlocking { source.getMangaUpdate(stub, emptyList(), fetchDetails = false, fetchChapters = true).chapters }
         val builder = Sandbox.ChapterList.newBuilder()
         for (chapter in list) {
@@ -241,6 +270,7 @@ class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.Extensi
         val source = sourceOf(request.extensionId) as? AnimeSource ?: throw unimplemented()
         val key = entryKey(request.extensionId, request.sourceEntryId)
         val stub = animes[key] ?: SAnime.create().apply { url = request.sourceEntryId }
+        stub.ensureTitle(request.extensionId, request.sourceEntryId)
         val list = runBlocking { source.getEpisodeList(stub) }
         val builder = Sandbox.EpisodeList.newBuilder()
         for (episode in list) {
@@ -504,14 +534,17 @@ class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.Extensi
 
     private fun unimplemented() = StatusRuntimeException(Status.UNIMPLEMENTED)
 
-    private fun <T> call(out: StreamObserver<T>, block: () -> T) {
+    /** [fetching] names the extension when a failure would leave a title out of the library. */
+    private fun <T> call(out: StreamObserver<T>, fetching: String? = null, block: () -> T) {
         val result = try {
             block()
         } catch (e: StatusRuntimeException) {
+            fetching?.let { FetchProblem.last = "$it: ${e.status.description ?: e.status.code}".take(200) }
             out.onError(e)
             return
         } catch (e: Throwable) {
             Log.w(TAG, "extension call failed", e)
+            fetching?.let { FetchProblem.last = "$it: ${e.message ?: e.javaClass.simpleName}".take(200) }
             out.onError(StatusRuntimeException(Status.INTERNAL.withDescription(e.message ?: e.javaClass.simpleName).withCause(e)))
             return
         }

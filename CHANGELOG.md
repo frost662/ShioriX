@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.7
+
+- Android: fixed synced manga staying at "still loading" when a source gives no title in its details.
+- Android: the Sync page shows why a title could not be loaded.
+
 ## 1.2.6
 
 - Android: fixed Mihon backup import adding 0 titles.

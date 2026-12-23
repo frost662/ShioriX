@@ -34,6 +34,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 import app.shiorix.mobile.R
 import app.shiorix.mobile.backend.MediaContentType
 import app.shiorix.mobile.core.Core
+import app.shiorix.mobile.core.FetchProblem
 import app.shiorix.mobile.core.SyncNsd
 import app.shiorix.mobile.remote.str
 import app.shiorix.mobile.remote.strOrNull
@@ -333,7 +334,8 @@ internal fun SyncPage(onBack: () -> Unit) {
         item {
             SettingsGroup(
                 footer = when {
-                    s.pendingTitles > 0 -> "${plural(s.pendingTitles, "title", "titles")} still loading."
+                    s.pendingTitles > 0 -> "${plural(s.pendingTitles, "title", "titles")} still loading. They arrive a few at a time while ShioriX is open." +
+                        FetchProblem.last?.let { "\nLast problem: $it" }.orEmpty()
                     s.peers.any { it.online } -> "Up to date."
                     s.peers.isNotEmpty() -> "No devices connected. Changes go out when they are."
                     else -> null
