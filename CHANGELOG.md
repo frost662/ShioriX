@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.8
+
+- Android: fixed newer extensions failing with "No static method", which left their titles unloaded.
+- Android: the Sync page lists loading problems for each extension.
+
 ## 1.2.7
 
 - Android: fixed synced manga staying at "still loading" when a source gives no title in its details.

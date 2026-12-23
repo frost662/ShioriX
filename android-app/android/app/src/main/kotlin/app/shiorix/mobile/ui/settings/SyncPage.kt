@@ -335,7 +335,7 @@ internal fun SyncPage(onBack: () -> Unit) {
             SettingsGroup(
                 footer = when {
                     s.pendingTitles > 0 -> "${plural(s.pendingTitles, "title", "titles")} still loading. They arrive a few at a time while ShioriX is open." +
-                        FetchProblem.last?.let { "\nLast problem: $it" }.orEmpty()
+                        FetchProblem.all.entries.joinToString("") { "\n\n${it.key}: ${it.value}" }
                     s.peers.any { it.online } -> "Up to date."
                     s.peers.isNotEmpty() -> "No devices connected. Changes go out when they are."
                     else -> null

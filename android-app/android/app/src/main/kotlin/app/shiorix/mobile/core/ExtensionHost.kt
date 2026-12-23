@@ -48,7 +48,16 @@ private val RESOLUTION = Regex("""(\d{3,4})\s*[pP]""")
 
 /** The latest title that couldn't be fetched, so the Sync page can say why titles are still loading. */
 object FetchProblem {
-    var last by mutableStateOf<String?>(null)
+    private const val SHOWN = 5
+
+    var all by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    @Synchronized
+    fun report(extensionId: String, problem: String) {
+        val name = extensionId.substringAfter("extension.")
+        all = (mapOf(name to problem.take(160)) + (all - name)).entries.take(SHOWN).associate { it.key to it.value }
+    }
 }
 
 class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.ExtensionServiceImplBase() {
@@ -539,12 +548,12 @@ class ExtensionHost(private val context: Context) : ExtensionServiceGrpc.Extensi
         val result = try {
             block()
         } catch (e: StatusRuntimeException) {
-            fetching?.let { FetchProblem.last = "$it: ${e.status.description ?: e.status.code}".take(200) }
+            fetching?.let { FetchProblem.report(it, e.status.description ?: e.status.code.name) }
             out.onError(e)
             return
         } catch (e: Throwable) {
             Log.w(TAG, "extension call failed", e)
-            fetching?.let { FetchProblem.last = "$it: ${e.message ?: e.javaClass.simpleName}".take(200) }
+            fetching?.let { FetchProblem.report(it, e.message ?: e.javaClass.simpleName) }
             out.onError(StatusRuntimeException(Status.INTERNAL.withDescription(e.message ?: e.javaClass.simpleName).withCause(e)))
             return
         }
