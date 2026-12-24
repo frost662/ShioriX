@@ -1,3 +1,4 @@
+import { openingTab, orderTabs } from "#lib/core/libraryTabs.ts";
 import { folderInSection, folderAccepts } from "#lib/core/folderSections.ts";
 import type { Manga }  from "#lib/types/index.ts";
 import { errorMessage } from "#lib/core/util.ts";
@@ -50,7 +51,6 @@ class LibraryState {
 
   hiddenTabs            = $state<Set<string>>(new Set());
   pinnedTabOrder        = $state<string[]>([]);
-  defaultFolderId       = $state<string | null>(null);
   showAllInSaved        = $state(true);
   hideCompletedInSaved  = $state(false);
   folderFrecency        = $state<Record<string, number>>({});
@@ -70,6 +70,7 @@ class LibraryState {
   refreshingFolderId = $state<string | null>(null);
 
   private tabInitialized = false;
+  private tabSection = "all";
 
   // A new server's default folder tab applies on its first load.
   resetTab() {
@@ -107,31 +108,15 @@ class LibraryState {
   foldersFor = (type: string | null | undefined): Folder[] =>
     this.folders.filter(f => folderAccepts(f, this.folderMembership[f.id] ?? [], type, settingsState.settings.libraryFoldersBySection ?? true));
 
-  allTabIds = $derived.by(() => {
-    const folderIds = this.folders.filter(this.folderMatchesType).map(f => f.id);
-    const BUILTIN    = ["library", "downloaded"];
-    const known      = new Set([...BUILTIN, ...folderIds]);
-    const ordered: string[] = [];
-    const inOrder = new Set<string>();
-    for (const id of this.pinnedTabOrder) {
-      if (known.has(id) && !inOrder.has(id)) { ordered.push(id); inOrder.add(id); }
-    }
-    for (const id of [...BUILTIN, ...folderIds]) {
-      if (!inOrder.has(id)) { ordered.push(id); inOrder.add(id); }
-    }
-    return ordered;
-  });
+  allTabIds = $derived.by(() => orderTabs(this.pinnedTabOrder, this.folders.filter(this.folderMatchesType).map(f => f.id)));
 
   visibleTabIds = $derived(this.allTabIds.filter(id => !this.hiddenTabs.has(id)));
 
   visibleFolders = $derived.by(() => {
     const pinned   = this.pinnedTabOrder;
-    const defId    = this.defaultFolderId;
     const folders  = this.folders.filter(f => !this.hiddenTabs.has(f.id) && this.folderMatchesType(f));
     const pinOrder = (id: string) => { const i = pinned.indexOf(id); return i === -1 ? Infinity : i; };
     return [...folders].sort((a, b) => {
-      if (a.id === defId) return -1;
-      if (b.id === defId) return  1;
       const pd = pinOrder(a.id) - pinOrder(b.id);
       return pd !== 0 ? pd : a.sortOrder - b.sortOrder;
     });
@@ -269,7 +254,6 @@ class LibraryState {
   syncFromSettings(s: {
     hiddenLibraryTabs?:          string[];
     libraryPinnedTabOrder?:      string[];
-    defaultLibraryCategoryId?:   string | null;
     libraryShowAllInSaved?:      boolean;
     libraryHideCompletedInSaved?: boolean;
     libraryViewMode?:            LibraryViewMode;
@@ -282,7 +266,6 @@ class LibraryState {
     const same = (cur: () => unknown, next: unknown) => untrack(() => JSON.stringify(cur()) === JSON.stringify(next));
     if (s.hiddenLibraryTabs && !same(() => [...this.hiddenTabs], s.hiddenLibraryTabs)) this.hiddenTabs = new Set(s.hiddenLibraryTabs);
     if (s.libraryPinnedTabOrder && !same(() => this.pinnedTabOrder, s.libraryPinnedTabOrder)) this.pinnedTabOrder = s.libraryPinnedTabOrder;
-    if (s.defaultLibraryCategoryId !== undefined)   this.defaultFolderId    = s.defaultLibraryCategoryId ?? null;
     if (s.libraryShowAllInSaved !== undefined)       this.showAllInSaved      = s.libraryShowAllInSaved;
     if (s.libraryHideCompletedInSaved !== undefined) this.hideCompletedInSaved = s.libraryHideCompletedInSaved;
     if (s.libraryViewMode !== undefined)             this.viewMode            = s.libraryViewMode;
@@ -299,12 +282,6 @@ class LibraryState {
 
   setFolders(folders: Folder[]) {
     this.folders = folders;
-    if (!this.tabInitialized) {
-      this.tabInitialized = true;
-      if (this.defaultFolderId !== null && folders.some(f => f.id === this.defaultFolderId)) {
-        this.tab = this.defaultFolderId;
-      }
-    }
   }
 
   addFolder(folder: Folder) {
@@ -372,9 +349,15 @@ class LibraryState {
     this.selected = new Set();
   }
 
+  // Opens the section's default tab on first show and on a change of section, and leaves a tab that has gone.
   guardTab() {
-    if (this.tab === "library" || this.tab === "downloaded") return;
-    if (!this.folders.some(f => f.id === this.tab && this.folderMatchesType(f))) this.tab = "library";
+    if (!this.tabInitialized && !this.folders.length && !this.items.length) return;
+    const section = settingsState.settings.contentTypeFilter || "all";
+    const shown = this.visibleTabIds;
+    if (this.tabInitialized && section === this.tabSection && shown.includes(this.tab)) return;
+    this.tabInitialized = true;
+    this.tabSection = section;
+    this.tab = openingTab(shown, settingsState.settings.libraryDefaultTabs, section, settingsState.settings.defaultLibraryCategoryId);
   }
 }
 

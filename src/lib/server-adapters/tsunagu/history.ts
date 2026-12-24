@@ -98,7 +98,8 @@ export const history = {
 		for (const d of s.days) if (d.chapters > 0) daily[d.date] = d.chapters
 		return {
 			stats: {
-				totalChaptersRead: s.totalChaptersRead,
+				// The server's own total also counts everything merely marked as read, so add up what was opened.
+				totalChaptersRead: s.days.reduce((sum, d) => sum + d.chapters, 0),
 				totalMangaRead:    s.totalTitlesRead,
 				totalMinutesRead:  s.totalMinutesRead,
 				chaptersThisWeek:  s.chaptersThisWeek,

@@ -4,6 +4,8 @@
   import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, createFolder, renameFolder, deleteFolder, toggleFolderFlag, setFolderContentTypes, reorderTabs } from '#lib/state/library.svelte.ts'
+  import { toggleDefaultLibraryTab } from '#lib/state/libraryDefaults.ts'
+  import { orderTabs } from '#lib/core/libraryTabs.ts'
   import { errorToast } from '#lib/state/notifications.svelte.ts'
   import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
@@ -29,13 +31,17 @@
 
   const orderedAllIds = $derived.by(() => {
     const order  = settingsState.settings.libraryPinnedTabOrder ?? []
-    const allIds = ['library', 'downloaded', ...sortedFolderIds]
-    const known  = new Set(allIds)
-    return [...new Set([...order.filter(id => known.has(id)), ...allIds])]
+    return orderTabs(order, sortedFolderIds)
   })
 
   function isHidden(id: string) {
     return (settingsState.settings.hiddenLibraryTabs ?? []).includes(id)
+  }
+
+  const section = $derived(settingsState.settings.contentTypeFilter || 'all')
+
+  function isDefault(id: string) {
+    return (settingsState.settings.libraryDefaultTabs?.[section] ?? settingsState.settings.defaultLibraryCategoryId) === id
   }
 
   function toggleHidden(id: string) {
@@ -75,9 +81,7 @@
   }
 
   function applyReorder(fromId: string, toId: string) {
-    const allIds  = ['library', 'downloaded', ...sortedFolderIds]
-    const current = settingsState.settings.libraryPinnedTabOrder ?? []
-    const base    = [...new Set([...current.filter(id => allIds.includes(id)), ...allIds])]
+    const base    = orderTabs(settingsState.settings.libraryPinnedTabOrder ?? [], sortedFolderIds)
     const fromIdx = base.indexOf(fromId)
     const toIdx   = base.indexOf(toId)
     if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return
@@ -142,7 +146,7 @@
     <p class="s-section-title">{t('settings.folders.title')}</p>
     <div class="s-section-body">
       <div class="s-row">
-        <span class="s-desc">{t('settings.folders.desc')}</span>
+        <span class="s-desc">{t('settings.folders.desc')} {t('settings.folders.defaultHint')}</span>
       </div>
 
       {#if libraryState.error}
@@ -179,6 +183,10 @@
                   <span class="s-folder-badge">{t('settings.folders.builtIn')}</span>
                   <div class="s-folder-actions">
                     {@render typeChips(f)}
+                    <button class="s-btn-icon" class:active={isDefault(id)} aria-pressed={isDefault(id)} onclick={() => toggleDefaultLibraryTab(id)}
+                      title={isDefault(id) ? t('library.menu.removeDefaultFolder') : t('library.menu.setDefaultFolder')}>
+                      <Star size={13} weight={isDefault(id) ? 'fill' : 'light'} />
+                    </button>
                     <button class="s-btn-icon" class:muted={hidden} onclick={() => toggleHidden(id)} title={hidden ? t('settings.folders.showTab') : t('settings.folders.hideTab')}>
                       {#if hidden}<EyeSlash size={13} weight="light" />{:else}<Eye size={13} weight="light" />{/if}
                     </button>
@@ -193,6 +201,10 @@
                   <span class="s-folder-name">{id === 'library' ? t('settings.folders.builtinSaved') : t('settings.folders.builtinDownloaded')}</span>
                   <span class="s-folder-badge">{t('settings.folders.builtIn')}</span>
                   <div class="s-folder-actions">
+                    <button class="s-btn-icon" class:active={isDefault(id)} aria-pressed={isDefault(id)} onclick={() => toggleDefaultLibraryTab(id)}
+                      title={isDefault(id) ? t('library.menu.removeDefaultFolder') : t('library.menu.setDefaultFolder')}>
+                      <Star size={13} weight={isDefault(id) ? 'fill' : 'light'} />
+                    </button>
                     <button class="s-btn-icon" class:muted={hidden} onclick={() => toggleHidden(id)} title={hidden ? t('settings.folders.showTab') : t('settings.folders.hideTab')}>
                       {#if hidden}<EyeSlash size={13} weight="light" />{:else}<Eye size={13} weight="light" />{/if}
                     </button>
@@ -217,6 +229,10 @@
                     <span class="s-folder-count">{folderTitleCount(f)}</span>
                     <div class="s-folder-actions">
                       {@render typeChips(f)}
+                      <button class="s-btn-icon" class:active={isDefault(id)} aria-pressed={isDefault(id)} onclick={() => toggleDefaultLibraryTab(id)}
+                        title={isDefault(id) ? t('library.menu.removeDefaultFolder') : t('library.menu.setDefaultFolder')}>
+                        <Star size={13} weight={isDefault(id) ? 'fill' : 'light'} />
+                      </button>
                       <button class="s-btn-icon" class:muted={hidden} onclick={() => toggleHidden(id)} title={hidden ? t('settings.folders.showTab') : t('settings.folders.hideTab')}>
                         {#if hidden}<EyeSlash size={13} weight="light" />{:else}<Eye size={13} weight="light" />{/if}
                       </button>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.13
+
+- Windows: the library opens on the tab you choose. Right-click any tab, or use the star in Settings, Folders. Each section (manga, anime, novels) keeps its own.
+- Windows: a hidden Saved tab no longer leaves every saved title on screen; the library opens on the first visible tab.
+- Windows: folders you haven't placed are listed before Downloaded.
+- Windows: the home screen counts only chapters and episodes opened in the app, not everything marked as read.
+
 ## 1.2.12
 
 - Windows: zoomed pages stay centred, and pages larger than the window scroll from the top (drag or mouse wheel).

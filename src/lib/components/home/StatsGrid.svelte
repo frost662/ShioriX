@@ -3,10 +3,10 @@
   import { Fire, BookOpen, Clock, Books, CalendarCheck, CalendarBlank, TrendUp } from 'phosphor-svelte'
   import { formatReadTime, timeAgo } from '#lib/core/util.ts'
   import type { ReadingStats, MediaKind } from '#lib/types/history.ts'
+  import { historyState } from '#lib/state/history.svelte.ts'
   import { t, currentLocale, type MessageKey } from '#lib/i18n/index.svelte.ts'
-  import type { Manga } from '#lib/types/index.ts'
 
-  let { stats, library }: { stats: ReadingStats; library: Manga[] } = $props()
+  let { stats }: { stats: ReadingStats } = $props()
 
   const sinceLabel = $derived(
     stats.firstReadAt
@@ -22,11 +22,10 @@
 
   const byType = $derived.by(() => {
     const m: Record<MediaKind, number> = { MANGA: 0, NOVEL: 0, ANIME: 0 }
-    for (const item of library) {
-      const total = item.chapters?.totalCount ?? 0
-      const read  = Math.max(0, total - (item.unreadCount ?? 0))
-      const kind  = (item.contentType as MediaKind) ?? 'MANGA'
-      if (kind in m) m[kind] += read
+    // From reading history, not the library's read marks, which imports and "mark as read" also set.
+    for (const session of historyState.sessions) {
+      const kind = session.contentType ?? 'MANGA'
+      if (kind in m) m[kind] += session.chaptersSpanned
     }
     const total = m.MANGA + m.NOVEL + m.ANIME
     return { m, total }

@@ -195,6 +195,8 @@ export interface Settings {
 	customThemes: CustomTheme[]
 	hiddenCategoryIds: string[]
 	defaultLibraryCategoryId: string | null
+	/** Tab the library opens on, per section ("all", "MANGA", "NOVEL", "ANIME"). */
+	libraryDefaultTabs: Record<string, string>
 	savedIsDefaultCategory: boolean
 	libraryTabSort: Record<string, { mode: LibrarySortOption; dir: LibrarySortDir }>
 	librarySortVersion: number
@@ -308,6 +310,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	customThemes: [],
 	hiddenCategoryIds: [],
 	defaultLibraryCategoryId: null,
+	libraryDefaultTabs: {},
 	savedIsDefaultCategory: false,
 	libraryTabSort: {},
 	librarySortVersion: LIBRARY_SORT_VERSION,

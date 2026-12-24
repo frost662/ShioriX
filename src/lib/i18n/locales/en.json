@@ -271,7 +271,8 @@
       "deleteFolder": "Delete folder",
       "empty": "No custom folders yet. Create one below.",
       "newPlaceholder": "New folder name…",
-      "create": "Create"
+      "create": "Create",
+      "defaultHint": "The star picks the tab the library opens on, for the section you are in."
     },
     "keybinds": {
       "title": "Keyboard Shortcuts",

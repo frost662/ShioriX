@@ -27,6 +27,7 @@
   import { t } from '#lib/i18n/index.svelte.ts'
   import { askConfirm } from '#lib/state/ask.svelte.ts'
   import { toggleInLibrary, askFolderName } from '#lib/components/shared/manga/lib/libraryAsk.ts'
+  import { toggleDefaultLibraryTab } from '#lib/state/libraryDefaults.ts'
   import { reportBulkFailures } from '#lib/core/runBulk.ts'
 
   const CTX_FOLDER_CAP = 4
@@ -251,11 +252,14 @@
     updateSettings({ hiddenLibraryTabs: current.includes(id) ? current.filter(x => x !== id) : [...current, id] })
   }
 
-  function toggleDefaultFolder(folder: Folder) {
-    const current = settingsState.settings.defaultLibraryCategoryId ?? null
-    const next    = current === folder.id ? null : folder.id
-    updateSettings({ defaultLibraryCategoryId: next })
-    if (next !== null) libraryState.tab = next
+  function isDefaultTab(id: string) {
+    const section = settingsState.settings.contentTypeFilter || 'all'
+    return (settingsState.settings.libraryDefaultTabs?.[section] ?? settingsState.settings.defaultLibraryCategoryId) === id
+  }
+
+  function toggleDefaultTab(id: string) {
+    toggleDefaultLibraryTab(id)
+    if (isDefaultTab(id)) libraryState.tab = id
   }
 
   async function renameFolderTab(folder: Folder) {
@@ -275,15 +279,18 @@
       onClick: () => toggleTabHidden(id),
     }
 
-    if (isBuiltin || isCompleted || !folder) return [hideItem]
+    const defaultItem: MenuEntry = {
+      label:   isDefaultTab(id) ? t('library.menu.removeDefaultFolder') : t('library.menu.setDefaultFolder'),
+      icon:    Star,
+      onClick: () => toggleDefaultTab(id),
+    }
 
-    const isDefault = (settingsState.settings.defaultLibraryCategoryId ?? null) === folder.id
+    if (isBuiltin || isCompleted || !folder) return [defaultItem, hideItem]
 
     return [
       { label: t('library.menu.renameFolder'), icon: PencilSimple, onClick: () => renameFolderTab(folder) },
       { separator: true },
-      { label: isDefault ? t('library.menu.removeDefaultFolder') : t('library.menu.setDefaultFolder'), icon: Star,
-        onClick: () => toggleDefaultFolder(folder) },
+      defaultItem,
       hideItem,
       { separator: true },
       { label: folder.includeInUpdate ? t('library.menu.excludeFromUpdates') : t('library.menu.includeInUpdates'), icon: ArrowsClockwise,

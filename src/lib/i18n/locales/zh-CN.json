@@ -1550,7 +1550,8 @@
 			"titleCount_other": "{{count}} 部作品",
 			"updateExcluded": "已排除更新，点击纳入",
 			"updateFailed": "更新文件夹失败",
-			"updateIncluded": "已纳入更新，点击排除"
+			"updateIncluded": "已纳入更新，点击排除",
+			"defaultHint": "星标用于设置当前分区打开书库时默认显示的标签页。"
 		},
 		"general": {
 			"animationsTitle": "动画",
