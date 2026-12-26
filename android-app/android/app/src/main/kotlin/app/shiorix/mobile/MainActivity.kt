@@ -261,7 +261,7 @@ private fun ShioriApp() {
                             ShioriDestination.Downloads -> DownloadsScreen(onOpenMedia = onOpenMedia)
                             ShioriDestination.Settings -> PushSwitcher(extensionsOpen, depth = { if (it) 1 else 0 }) { open ->
                                 if (open) {
-                                    ExtensionsScreen(onBack = { extensionsOpen = false })
+                                    ExtensionsScreen(onBack = { extensionsOpen = false }, onOpenMedia = onOpenMedia)
                                 } else {
                                     SettingsScreen(onOpenExtensions = { extensionsOpen = true })
                                 }

@@ -1922,7 +1922,9 @@
       "noResultsHint": "Try a different search term.",
       "pin": "Pin source",
       "unpin": "Unpin source",
-      "browse": "Browse source"
+      "browse": "Browse source",
+      "tags": "Tags",
+      "clearTags": "Clear tags"
     }
   },
   "chrome": {

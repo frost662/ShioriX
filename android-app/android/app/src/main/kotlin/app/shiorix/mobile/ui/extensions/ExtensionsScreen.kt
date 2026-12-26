@@ -75,7 +75,7 @@ private fun RepositoryEntity.title() = name ?: runCatching { Uri.parse(indexUrl)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExtensionsScreen(onBack: () -> Unit = {}) {
+fun ExtensionsScreen(onBack: () -> Unit = {}, onOpenMedia: (String, String) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = ShioriTheme.colors
@@ -129,6 +129,7 @@ fun ExtensionsScreen(onBack: () -> Unit = {}) {
                 manager,
                 onBack = { openExt = null; reload++ },
                 onChanged = { reload++ },
+                onOpenMedia = onOpenMedia,
             )
             nav.repo != null -> RepoPage(nav.repo, manager, installed, onBack = { openRepo = null; reload++ }, onChanged = { reload++ }, onOpen = { openExt = it })
             else -> SettingsPage("Extensions", onBack = onBack, trailing = {

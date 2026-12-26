@@ -72,7 +72,9 @@
 			"resultCount_other": "{{count}} 条结果",
 			"searchPlaceholder": "在 {{name}} 搜索…",
 			"unpin": "取消固定源",
-			"unreachable": "无法访问该源站点。站点可能已下线、屏蔽请求或触发限流。"
+			"unreachable": "无法访问该源站点。站点可能已下线、屏蔽请求或触发限流。",
+			"tags": "标签",
+			"clearTags": "清除标签"
 		},
 		"tag": {
 			"caching": " · 缓存中…",

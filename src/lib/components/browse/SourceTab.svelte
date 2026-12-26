@@ -2,7 +2,8 @@
   import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
-  import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { toBrowseManga, coverFirst, buildGenreFilterInputs } from "#lib/components/browse/lib/searchFilter.ts";
+  import type { FilterNode } from "#lib/server-adapters/types.ts";
   import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/contentFilter.ts";
@@ -39,7 +40,11 @@
   let src_browseError: string | null  = $state(null);
   let src_moreFailed                  = $state(false);
   let src_paging: PagerState         = $state({ loading: false, loadingMore: false, hasMore: false });
-  let src_request: { type: "POPULAR" | "SEARCH"; q: string } = { type: "POPULAR", q: "" };
+  let src_request: { type: "POPULAR" | "SEARCH"; q: string; tags: string[] } = { type: "POPULAR", q: "", tags: [] };
+  // The source's own genre filters, which the tag row toggles.
+  let src_tagNodes: FilterNode[] = $state([]);
+  let src_tagSel:   string[]     = $state([]);
+  const src_tagNames = $derived(collectTagNames(src_tagNodes));
   const src_loadingBrowse = $derived(src_paging.loading || src_paging.loadingMore);
 
   let ctx_x      = $state(0);
@@ -99,14 +104,47 @@
     return Array.from(map.values());
   });
 
+  // Genre names from a source's filters, each once; groups are walked so nested tags are found too.
+  function collectTagNames(nodes: FilterNode[]): string[] {
+    const names = new Set<string>();
+    const walk = (list: FilterNode[]) => {
+      for (const n of list) {
+        if (n.__typename === "GroupFilter") walk(n.children);
+        else if (n.__typename === "TriStateFilter" || n.__typename === "CheckBoxFilter") names.add(n.name);
+      }
+    };
+    walk(nodes);
+    return [...names];
+  }
+
+  const tagNodeCache = new Map<string, FilterNode[]>();
+
+  // A source without filters, or one whose filters won't load, just shows no tag row.
+  async function loadTagNodes(src: Source) {
+    if (localSource && src.id === localSource.id) return;
+    const cached = tagNodeCache.get(src.id);
+    if (cached) { src_tagNodes = cached; return; }
+    try {
+      const nodes = await tsunagu.filterOptions(src.id);
+      tagNodeCache.set(src.id, nodes);
+      if (src_activeSource?.id === src.id) src_tagNodes = nodes;
+    } catch {
+      if (src_activeSource?.id === src.id) src_tagNodes = [];
+    }
+  }
+
   const src_pager = new SourcePager<Source, Manga>({
     fetch: async (src, page, signal) => {
-      const { type, q } = src_request;
+      const { type, q, tags } = src_request;
+      // Tags go through the source's own filters, so titles come back already matching them.
+      const built = type === "SEARCH" && tags.length ? buildGenreFilterInputs(src_tagNodes, tags) : { inputs: [], matched: 0 };
       const result = localSource && src.id === localSource.id
         ? await tsunagu.localSourceSearch(type === "SEARCH" ? q : "", page, signal)
-        : type === "SEARCH" && q
-          ? await tsunagu.search(src.id, q, page, undefined, signal)
-          : await tsunagu.popularManga(src.id, page, signal);
+        : type === "SEARCH" && built.matched > 0
+          ? await tsunagu.search(src.id, q, page, built.inputs, signal)
+          : type === "SEARCH" && q
+            ? await tsunagu.search(src.id, q, page, undefined, signal)
+            : await tsunagu.popularManga(src.id, page, signal);
       return { items: result.results.map((r) => toBrowseManga(r, src.id, src.id, src.contentType)), hasNextPage: result.hasNextPage };
     },
     key: (m) => m.id,
@@ -130,8 +168,8 @@
       : (e instanceof Error ? e.message : t("browse.source.loadFailed"));
   }
 
-  function srcFetchBrowse(src: Source, type: "POPULAR" | "SEARCH", q = "") {
-    src_request = { type, q };
+  function srcFetchBrowse(src: Source, type: "POPULAR" | "SEARCH", q = "", tags: string[] = []) {
+    src_request = { type, q, tags };
     src_browseResults = [];
     src_browseError = null;
     src_moreFailed = false;
@@ -146,18 +184,33 @@
 
   function srcSelectSource(src: Source) {
     src_activeSource = src; src_browseQuery = ""; src_submitted = "";
+    src_tagSel = []; src_tagNodes = [];
     srcFetchBrowse(src, "POPULAR");
+    void loadTagNodes(src);
   }
 
   function srcHandleSearch() {
-    if (!src_activeSource || !src_browseQuery.trim()) return;
+    if (!src_activeSource || (!src_browseQuery.trim() && src_tagSel.length === 0)) return;
     src_submitted = src_browseQuery.trim();
-    srcFetchBrowse(src_activeSource, "SEARCH", src_browseQuery.trim());
+    srcFetchBrowse(src_activeSource, "SEARCH", src_submitted, src_tagSel);
   }
 
   function srcClearSearch() {
     src_browseQuery = ""; src_submitted = "";
-    if (src_activeSource) srcFetchBrowse(src_activeSource, "POPULAR");
+    if (src_activeSource) srcFetchBrowse(src_activeSource, src_tagSel.length ? "SEARCH" : "POPULAR", "", src_tagSel);
+  }
+
+  function srcToggleTag(tag: string) {
+    src_tagSel = src_tagSel.includes(tag) ? src_tagSel.filter((x) => x !== tag) : [...src_tagSel, tag];
+    if (!src_activeSource) return;
+    const search = src_submitted || src_tagSel.length > 0;
+    srcFetchBrowse(src_activeSource, search ? "SEARCH" : "POPULAR", src_submitted, src_tagSel);
+  }
+
+  function srcClearTags() {
+    src_tagSel = [];
+    if (!src_activeSource) return;
+    srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted, []);
   }
 
   function openCtx(e: MouseEvent, src: Source) {
@@ -303,8 +356,20 @@
             <button class="clearBtn" title={t("browse.source.clearSearch")} onclick={srcClearSearch}>×</button>
           {/if}
         </div>
-        <button class="searchBtn" onclick={srcHandleSearch} disabled={!src_browseQuery.trim() || src_loadingBrowse}>{t("common.search")}</button>
+        <button class="searchBtn" onclick={srcHandleSearch} disabled={(!src_browseQuery.trim() && src_tagSel.length === 0) || src_loadingBrowse}>{t("common.search")}</button>
       </div>
+
+      {#if src_tagNames.length > 0}
+        <div class="srcTagRow" role="group" aria-label={t("browse.source.tags")}>
+          <span class="srcTagLabel">{t("browse.source.tags")}</span>
+          {#each src_tagNames as tag (tag)}
+            <button class="srcTag" class:on={src_tagSel.includes(tag)} aria-pressed={src_tagSel.includes(tag)} onclick={() => srcToggleTag(tag)}>{tag}</button>
+          {/each}
+          {#if src_tagSel.length > 0}
+            <button class="srcTagClear" onclick={srcClearTags}>{t("browse.source.clearTags")}</button>
+          {/if}
+        </div>
+      {/if}
 
       {#if src_loadingBrowse && src_browseResults.length === 0}
         <div class="tagGrid">
@@ -417,6 +482,12 @@
   .showMoreBtn:disabled { opacity: 0.4; cursor: default; }
   .skeleton           { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-raised); }
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }
+  .srcTagRow          { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border-dim); max-height: 112px; overflow-y: auto; flex-shrink: 0; }
+  .srcTagLabel        { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; margin-right: var(--sp-1); }
+  .srcTag             { padding: 3px 9px; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: var(--bg-raised); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; transition: color var(--t-base), border-color var(--t-base); }
+  .srcTag:hover       { color: var(--text-secondary); border-color: var(--border-strong); }
+  .srcTag.on          { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--accent-dim); }
+  .srcTagClear        { background: none; border: none; font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); cursor: pointer; text-decoration: underline; padding: 3px 4px; }
   .skCover            { aspect-ratio: 2/3; width: 100%; border-radius: var(--radius-md); }
   .empty              { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-8); }
   .emptyHint          { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); margin: 0; }

@@ -136,6 +136,7 @@ fun ExtensionDetailPage(
     manager: LocalRepositoryManager,
     onBack: () -> Unit,
     onChanged: () -> Unit,
+    onOpenMedia: (String, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -150,6 +151,7 @@ fun ExtensionDetailPage(
     val update = installed != null && latest != null && latest.versionName != installed?.versionName
 
     var allSources by remember { mutableStateOf(false) }
+    var browsing by remember { mutableStateOf(false) }
 
     LaunchedEffect(installed?.versionName) {
         facts = if (installed != null) loadFacts(context, ref) else null
@@ -173,6 +175,11 @@ fun ExtensionDetailPage(
         }
     }
 
+    if (browsing && installed?.enabled == true) {
+        SourceBrowsePage(name, ref.packageName, ref.contentType, onBack = { browsing = false }, onOpenMedia = onOpenMedia)
+        return
+    }
+
     SettingsPage(name, onBack = onBack) {
         item { Header(name, latest?.iconUrl, installed, latest, ref.contentType, busy, update, onInstall = ::install) }
 
@@ -188,6 +195,17 @@ fun ExtensionDetailPage(
                             installed = ext.copy(enabled = on)
                             scope.launch { manager.setEnabled(ext.packageName, on); onChanged() }
                         },
+                    )
+                }
+            }
+            if (ext.enabled) item {
+                SettingsGroup {
+                    SettingsRow(
+                        "Browse",
+                        icon = R.drawable.ph_magnifying_glass_light,
+                        subtitle = "Popular titles, search and genre tags",
+                        chevron = true,
+                        onClick = { browsing = true },
                     )
                 }
             }

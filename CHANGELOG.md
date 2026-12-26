@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.15
+
+- Android: open an installed extension and tap Browse to search inside its source, with popular titles and the source's genre tags.
+- Windows: the source panel has a Tags row from the source's own genre filters. Tags narrow the search; with no text typed, they show matching titles.
+
 ## 1.2.14
 
 - Android: swipe sideways across the library to move between folders. The selected folder scrolls into view in the tab row.
