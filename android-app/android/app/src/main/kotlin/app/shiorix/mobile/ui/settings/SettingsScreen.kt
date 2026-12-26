@@ -5,6 +5,7 @@ import app.shiorix.mobile.backend.MediaContentType
 import app.shiorix.mobile.library.Libraries
 import app.shiorix.mobile.library.FolderEntity
 import app.shiorix.mobile.library.FolderSections
+import app.shiorix.mobile.ui.library.LibraryPrefs
 import app.shiorix.mobile.update.AppUpdater
 import app.shiorix.mobile.ui.components.pressable
 import android.content.Intent
@@ -242,6 +243,7 @@ private fun LibraryPage(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val repo = remember { Libraries.active(context) }
     var separate by remember { mutableStateOf(FolderSections.separate(context)) }
+    var showAll by remember { mutableStateOf(LibraryPrefs.showAll(context)) }
     var folders by remember { mutableStateOf(emptyList<FolderEntity>()) }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(reload) {
@@ -256,6 +258,12 @@ private fun LibraryPage(onBack: () -> Unit) {
                     checked = separate,
                     onCheckedChange = { separate = it; FolderSections.setSeparate(context, it) },
                     subtitle = "Manga, novel and anime folders only appear in their own section",
+                )
+                SettingsToggleRow(
+                    "Show All tab",
+                    checked = showAll,
+                    onCheckedChange = { showAll = it; LibraryPrefs.setShowAll(context, it) },
+                    subtitle = "Lists every saved title as the first tab. Off, the library opens on your first folder",
                 )
             }
         }

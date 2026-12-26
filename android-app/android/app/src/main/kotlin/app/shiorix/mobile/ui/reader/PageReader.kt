@@ -220,6 +220,15 @@ private fun LongStrip(
     }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress && seek == null) onScroll() }
 
+    // Pinch to zoom the strip, double tap to jump between fit and 2x. Drags still scroll; when zoomed, a sideways drag pans.
+    var stripScale by remember { mutableFloatStateOf(1f) }
+    var stripPanX by remember { mutableFloatStateOf(0f) }
+    var stripSize by remember { mutableStateOf(IntSize.Zero) }
+    fun limitPan(s: Float, x: Float): Float {
+        val maxX = stripSize.width * (s - 1f) / 2f
+        return x.coerceIn(-maxX, maxX)
+    }
+
     val scope = rememberCoroutineScope()
     if (ReaderPrefs.volumeKeys) DisposableEffect(listState) {
         ReaderKeys.onVolume = { forward ->
@@ -230,7 +239,49 @@ private fun LongStrip(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },
+        modifier = Modifier
+            .fillMaxSize()
+            .clipToBounds()
+            .pointerInput(Unit) {
+                stripSize = this.size
+                detectTapGestures(
+                    onTap = { onTap() },
+                    onDoubleTap = {
+                        if (stripScale > 1f) {
+                            stripScale = 1f
+                            stripPanX = 0f
+                        } else {
+                            stripScale = 2f
+                            stripPanX = 0f
+                        }
+                    },
+                )
+            }
+            .pointerInput(Unit) {
+                stripSize = this.size
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val multi = event.changes.size > 1
+                        if (multi || stripScale > 1.01f) {
+                            stripScale = (stripScale * event.calculateZoom()).coerceIn(1f, 4f)
+                            stripPanX = limitPan(stripScale, stripPanX + event.calculatePan().x)
+                            // Only a pinch takes the touch; a one-finger drag stays with the list so it still scrolls.
+                            if (multi) event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                    if (stripScale < 1.05f) {
+                        stripScale = 1f
+                        stripPanX = 0f
+                    }
+                }
+            }
+            .graphicsLayer {
+                scaleX = stripScale
+                scaleY = stripScale
+                translationX = stripPanX
+            },
     ) {
         items(entries.size, key = { i ->
             when (val e = entries[i]) {

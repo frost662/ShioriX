@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.14
+
+- Android: swipe sideways across the library to move between folders. The selected folder scrolls into view in the tab row.
+- Android: the All tab is hidden by default. Turn it on in Settings, Library, "Show All tab". The library opens on your first folder when All is off.
+- Android: pinch to zoom in the vertical manhwa and webtoon reader, with double tap to zoom in or reset. Pinch zoom in page mode was already there.
+
 ## 1.2.13
 
 - Windows: the library opens on the tab you choose. Right-click any tab, or use the star in Settings, Folders. Each section (manga, anime, novels) keeps its own.

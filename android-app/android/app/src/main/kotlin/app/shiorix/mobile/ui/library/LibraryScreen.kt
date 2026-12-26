@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,7 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -113,7 +116,7 @@ private data class LibraryData(
     val moving: Map<String, String> = emptyMap(),
 )
 
-private object LibraryPrefs {
+internal object LibraryPrefs {
     private const val NAME = "shiorix_library_prefs"
 
     fun sort(context: Context): Pair<LibrarySort, Boolean> {
@@ -125,6 +128,13 @@ private object LibraryPrefs {
     fun setSort(context: Context, mode: LibrarySort, descending: Boolean) {
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit()
             .putString("sort", mode.name).putBoolean("descending", descending).apply()
+    }
+
+    /** The All tab is hidden unless turned on; the library then opens on the first folder. */
+    fun showAll(context: Context): Boolean = context.getSharedPreferences(NAME, Context.MODE_PRIVATE).getBoolean("showAll", false)
+
+    fun setShowAll(context: Context, value: Boolean) {
+        context.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().putBoolean("showAll", value).apply()
     }
 
     fun tab(context: Context): Long? = context.getSharedPreferences(NAME, Context.MODE_PRIVATE).getLong("tab", -1L).takeIf { it >= 0 }
@@ -166,6 +176,8 @@ fun LibraryScreen(
     var data by remember { mutableStateOf(LibraryData()) }
     var reload by remember { mutableIntStateOf(0) }
     var tab by remember { mutableStateOf(LibraryPrefs.tab(context)) }
+    val showAll = remember { LibraryPrefs.showAll(context) }
+    val chipRow = rememberLazyListState()
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var filters by remember { mutableStateOf(LibraryFilters()) }
@@ -232,7 +244,17 @@ fun LibraryScreen(
     else data.folders.filter { FolderSections.shows(it, memberTypes(it.id), activeType, separate) }
     if (!loading && tab != null && tabFolders.none { it.id == tab }) LaunchedEffect(tab, activeType) { selectTab(null) }
 
-    val inTab = tab?.let { id -> data.items.filter { it.key in data.folderMembers[id].orEmpty() } } ?: data.items
+    // With All hidden the library stands on the first folder, so the tab row and the grid always agree.
+    val allVisible = showAll || tabFolders.isEmpty()
+    val current: Long? = if (tab == null && !allVisible) tabFolders.firstOrNull()?.id else tab
+    val tabOrder: List<Long?> = (if (allVisible) listOf<Long?>(null) else emptyList()) + tabFolders.map { it.id }
+    val swipePx = with(LocalDensity.current) { 64.dp.toPx() }
+    LaunchedEffect(current, tabOrder.size) {
+        val index = tabOrder.indexOf(current)
+        if (index >= 0) chipRow.animateScrollToItem(index)
+    }
+
+    val inTab = current?.let { id -> data.items.filter { it.key in data.folderMembers[id].orEmpty() } } ?: data.items
     val (sortMode, descending) = sort
     val shown = inTab
         .filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
@@ -280,15 +302,16 @@ fun LibraryScreen(
 
         if (data.items.isNotEmpty() || data.folders.isNotEmpty()) {
             LazyRow(
+                state = chipRow,
                 contentPadding = PaddingValues(horizontal = ShioriSpacing.Sp4),
                 horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(bottom = ShioriSpacing.Sp2),
             ) {
-                item { ShioriChip("All", selected = tab == null, count = data.items.size) { selectTab(null) } }
+                if (allVisible) item { ShioriChip("All", selected = current == null, count = data.items.size) { selectTab(null) } }
                 items(tabFolders, key = { it.id }) { folder ->
                     val count = data.items.count { it.key in data.folderMembers[folder.id].orEmpty() }
-                    ShioriChip(folder.name, selected = tab == folder.id, count = count) { selectTab(folder.id) }
+                    ShioriChip(folder.name, selected = current == folder.id, count = count) { selectTab(folder.id) }
                 }
                 item { FolderEditChip(hasFolders = data.folders.isNotEmpty()) { sheet = Sheet.FOLDERS } }
             }
@@ -305,6 +328,28 @@ fun LibraryScreen(
             }
         }
 
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                // Swiping sideways moves to the neighbouring folder; up and down still scroll the grid.
+                .pointerInput(tabOrder, current) {
+                    var drag = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onHorizontalDrag = { change, amount -> change.consume(); drag += amount },
+                        onDragEnd = {
+                            val index = tabOrder.indexOf(current)
+                            val next = when {
+                                drag < -swipePx -> index + 1
+                                drag > swipePx -> index - 1
+                                else -> index
+                            }
+                            if (index >= 0 && next != index && next in tabOrder.indices) selectTab(tabOrder[next])
+                        },
+                    )
+                },
+        ) {
         when {
             loading -> SkeletonPosterGrid(modifier = Modifier.padding(start = ShioriSpacing.Sp4, end = ShioriSpacing.Sp4, top = ShioriSpacing.Sp2))
             data.items.isEmpty() -> EmptyState(
@@ -343,6 +388,7 @@ fun LibraryScreen(
                     )
                 }
             }
+        }
         }
     }
 
