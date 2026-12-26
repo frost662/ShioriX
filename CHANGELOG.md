@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- Android: the source list in Discover's Browse button shows each source's icon beside its name. Icons come from the repository the extension was installed from.
+
 ## 1.2.16
 
 - Android: a Browse button in the Discover header opens a list of your enabled sources; tap one to browse it. The Browse option inside an extension's page still works.

@@ -1,6 +1,11 @@
 package app.shiorix.mobile.ui.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +57,7 @@ import app.shiorix.mobile.ui.components.SkeletonPosterGrid
 import app.shiorix.mobile.ui.components.rememberReselectGridState
 import app.shiorix.mobile.ui.extensions.SourceBrowsePage
 import app.shiorix.mobile.ui.theme.ShioriSpacing
+import app.shiorix.mobile.ui.theme.ShioriRadius
 import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
 import kotlinx.coroutines.CancellationException
@@ -218,7 +224,15 @@ private fun SourcePickerSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Text(option.name, style = ShioriText.body, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                SourceIcon(option.iconUrl, option.name)
+                                Text(
+                                    option.name,
+                                    style = ShioriText.body,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(start = ShioriSpacing.Sp3),
+                                )
                                 Text(sourceTypeLabel(type), style = ShioriText.label, color = colors.textFaint, modifier = Modifier.padding(start = ShioriSpacing.Sp3))
                             }
                         }
@@ -226,6 +240,16 @@ private fun SourcePickerSheet(
                 }
             }
         }
+    }
+}
+
+/** The source's icon, or its first letter while the icon loads or when there isn't one. */
+@Composable
+private fun SourceIcon(url: String?, name: String) {
+    val colors = ShioriTheme.colors
+    Box(Modifier.size(28.dp).clip(RoundedCornerShape(ShioriRadius.Md)).background(colors.bgOverlay), contentAlignment = Alignment.Center) {
+        Text(name.take(1).uppercase(), style = ShioriText.sub, color = colors.textMuted)
+        if (url != null) AsyncImage(model = url, contentDescription = null, modifier = Modifier.size(28.dp))
     }
 }
 

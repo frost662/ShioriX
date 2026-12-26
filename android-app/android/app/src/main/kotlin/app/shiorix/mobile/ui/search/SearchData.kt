@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** One place Discover can browse: an extension on the phone, or one installed on the connected server. */
-data class SourceOption(val key: String, val name: String, val onServer: Boolean, val packageName: String? = null)
+data class SourceOption(val key: String, val name: String, val onServer: Boolean, val packageName: String? = null, val iconUrl: String? = null)
 
 object SearchBackends {
     // Searches load sources in parallel, so the cache is shared between coroutines.
@@ -34,11 +34,17 @@ object SearchBackends {
         if (ServerSession.active && server != null) {
             val sources = runCatching { ServerSources.refresh(context) }.getOrElse { ServerSources.cached(context) }
             return@withContext sources.filter { it.contentType == type }
-                .map { SourceOption("server:${server.instanceId}:${it.id}", it.name, onServer = true) }
+                .map { SourceOption("server:${server.instanceId}:${it.id}", it.name, onServer = true, iconUrl = it.iconUrl) }
         }
-        LocalRepositoryManager(context).getInstalledExtensions()
+        val manager = LocalRepositoryManager(context)
+        // Installed extensions don't store an icon; the repository they came from does.
+        val icons = runCatching {
+            manager.getRepositories().flatMap { manager.getAvailableExtensions(it.id) }
+                .mapNotNull { a -> a.iconUrl?.let { a.packageName to it } }.toMap()
+        }.getOrDefault(emptyMap())
+        manager.getInstalledExtensions()
             .filter { it.contentType == type && it.enabled }
-            .map { SourceOption("local:${it.packageName}", it.name, onServer = false, packageName = it.packageName) }
+            .map { SourceOption("local:${it.packageName}", it.name, onServer = false, packageName = it.packageName, iconUrl = icons[it.packageName]) }
     }
 
     /** Forgets loaded backends for [packageName], or all, after an extension is installed, updated or removed. */
