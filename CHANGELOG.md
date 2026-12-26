@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.16
+
+- Android: a Browse button in the Discover header opens a list of your enabled sources; tap one to browse it. The Browse option inside an extension's page still works.
+- Android and Windows: a Choose button opens a tag window with a search box. Tick several tags and apply them together. Clear, or apply with none ticked, to show all titles again.
+
 ## 1.2.15
 
 - Android: open an installed extension and tap Browse to search inside its source, with popular titles and the source's genre tags.

@@ -13,6 +13,7 @@
   import { dedupeMangaById }    from "#lib/core/titles.ts";
   import ExtensionIcon          from "#lib/components/extensions/ExtensionIcon.svelte";
   import ContextMenu            from "#lib/components/shared/ui/ContextMenu.svelte";
+  import TagPicker              from "#lib/components/browse/TagPicker.svelte";
   import { PushPin, PushPinSlash, ArrowRight } from "phosphor-svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
@@ -44,6 +45,7 @@
   // The source's own genre filters, which the tag row toggles.
   let src_tagNodes: FilterNode[] = $state([]);
   let src_tagSel:   string[]     = $state([]);
+  let src_tagPickerOpen          = $state(false);
   const src_tagNames = $derived(collectTagNames(src_tagNodes));
   const src_loadingBrowse = $derived(src_paging.loading || src_paging.loadingMore);
 
@@ -207,6 +209,15 @@
     srcFetchBrowse(src_activeSource, search ? "SEARCH" : "POPULAR", src_submitted, src_tagSel);
   }
 
+  // The tag window applies its whole selection at once, so this refetches once rather than per tag.
+  function srcApplyTags(tags: string[]) {
+    src_tagPickerOpen = false;
+    src_tagSel = tags;
+    if (!src_activeSource) return;
+    const search = src_submitted || src_tagSel.length > 0;
+    srcFetchBrowse(src_activeSource, search ? "SEARCH" : "POPULAR", src_submitted, src_tagSel);
+  }
+
   function srcClearTags() {
     src_tagSel = [];
     if (!src_activeSource) return;
@@ -362,6 +373,7 @@
       {#if src_tagNames.length > 0}
         <div class="srcTagRow" role="group" aria-label={t("browse.source.tags")}>
           <span class="srcTagLabel">{t("browse.source.tags")}</span>
+          <button class="srcTag srcTagChoose" onclick={() => (src_tagPickerOpen = true)}>{t("browse.source.chooseTags")}</button>
           {#each src_tagNames as tag (tag)}
             <button class="srcTag" class:on={src_tagSel.includes(tag)} aria-pressed={src_tagSel.includes(tag)} onclick={() => srcToggleTag(tag)}>{tag}</button>
           {/each}
@@ -425,6 +437,15 @@
   </div>
 </div>
 
+{#if src_tagPickerOpen}
+  <TagPicker
+    tags={src_tagNames}
+    selected={src_tagSel}
+    onApply={srcApplyTags}
+    onClose={() => (src_tagPickerOpen = false)}
+  />
+{/if}
+
 {#if ctx_source}
   {@const isPinned = pinnedIds.includes(ctx_source.id)}
   <ContextMenu
@@ -486,6 +507,7 @@
   .srcTagLabel        { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; margin-right: var(--sp-1); }
   .srcTag             { padding: 3px 9px; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: var(--bg-raised); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; transition: color var(--t-base), border-color var(--t-base); }
   .srcTag:hover       { color: var(--text-secondary); border-color: var(--border-strong); }
+  .srcTagChoose       { border-style: dashed; color: var(--accent-fg); }
   .srcTag.on          { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--accent-dim); }
   .srcTagClear        { background: none; border: none; font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); cursor: pointer; text-decoration: underline; padding: 3px 4px; }
   .skCover            { aspect-ratio: 2/3; width: 100%; border-radius: var(--radius-md); }

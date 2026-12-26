@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Android compares versionCode, so it's derived from the name and only ever grows.
-        versionName = "1.2.15"
+        versionName = "1.2.16"
         versionCode = versionName!!.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         resValue("string", "app_name", "ShioriX")
 

@@ -74,7 +74,14 @@
 			"unpin": "取消固定源",
 			"unreachable": "无法访问该源站点。站点可能已下线、屏蔽请求或触发限流。",
 			"tags": "标签",
-			"clearTags": "清除标签"
+			"clearTags": "清除标签",
+			"tagTitle": "标签",
+			"chooseTags": "选择…",
+			"findTag": "查找标签",
+			"tagsSelected": "已选 {{count}} 个",
+			"applyTags": "应用 {{count}} 个",
+			"showAllTitles": "显示全部作品",
+			"noTagMatch": "没有匹配 “{{query}}” 的标签"
 		},
 		"tag": {
 			"caching": " · 缓存中…",

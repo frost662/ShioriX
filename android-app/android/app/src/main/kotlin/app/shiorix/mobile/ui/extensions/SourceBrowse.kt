@@ -2,6 +2,7 @@ package app.shiorix.mobile.ui.extensions
 
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +11,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +38,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.shiorix.mobile.R
 import app.shiorix.mobile.backend.BackendFilter
@@ -49,6 +60,7 @@ import app.shiorix.mobile.ui.components.SkeletonPosterGrid
 import app.shiorix.mobile.ui.search.ContentFilterController
 import app.shiorix.mobile.ui.search.SearchBackends
 import app.shiorix.mobile.ui.search.SourceOption
+import app.shiorix.mobile.ui.theme.ShioriRadius
 import app.shiorix.mobile.ui.theme.ShioriSpacing
 import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
@@ -85,8 +97,7 @@ internal fun List<BackendFilter>.withTags(selected: Set<String>, tagNames: Set<S
 /** Browses one installed extension like the Windows source panel: popular titles, a search box and genre tags. */
 @Composable
 fun SourceBrowsePage(
-    name: String,
-    packageName: String,
+    option: SourceOption,
     contentType: MediaContentType,
     onBack: () -> Unit,
     onOpenMedia: (String, String) -> Unit,
@@ -94,7 +105,7 @@ fun SourceBrowsePage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = ShioriTheme.colors
-    val option = SourceOption("local:$packageName", name, onServer = false, packageName = packageName)
+    val name = option.name
 
     var filtered by remember { mutableStateOf<ContentBackend?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
@@ -104,6 +115,7 @@ fun SourceBrowsePage(
     var query by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(setOf<String>()) }
+    var pickingTags by remember { mutableStateOf(false) }
 
     var results by remember { mutableStateOf(emptyList<BackendMedia>()) }
     var nextPage by remember { mutableIntStateOf(1) }
@@ -199,8 +211,16 @@ fun SourceBrowsePage(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text("TAGS", style = ShioriText.label, color = colors.textFaint)
-                    if (selected.isNotEmpty()) {
-                        Text("Clear", style = ShioriText.sub, color = colors.accentFg, modifier = Modifier.clickable { selected = emptySet() }.padding(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (selected.isNotEmpty()) {
+                            Text("Clear", style = ShioriText.sub, color = colors.accentFg, modifier = Modifier.clickable { selected = emptySet() }.padding(4.dp))
+                        }
+                        Text(
+                            if (selected.isEmpty()) "Choose" else "Choose (${selected.size})",
+                            style = ShioriText.sub,
+                            color = colors.accentFg,
+                            modifier = Modifier.clickable { pickingTags = true }.padding(4.dp),
+                        )
                     }
                 }
                 LazyRow(
@@ -246,6 +266,93 @@ fun SourceBrowsePage(
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+
+    if (pickingTags) {
+        TagPickerSheet(
+            tags = tagNames,
+            selected = selected,
+            onApply = { selected = it; pickingTags = false },
+            onDismiss = { pickingTags = false },
+        )
+    }
+}
+
+/** A searchable list of the source's tags where several can be ticked and applied together. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TagPickerSheet(
+    tags: List<String>,
+    selected: Set<String>,
+    onApply: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = ShioriTheme.colors
+    var draft by remember { mutableStateOf(selected) }
+    var filter by remember { mutableStateOf("") }
+    val shown = remember(tags, filter) {
+        val q = filter.trim()
+        if (q.isEmpty()) tags else tags.filter { it.contains(q, ignoreCase = true) }
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.bgSurface) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4),
+            verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp3),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Tags", style = ShioriText.heading, color = colors.textPrimary)
+                Text("${draft.size} selected", style = ShioriText.label, color = colors.textFaint)
+            }
+
+            ShioriSearchField(value = filter, onValueChange = { filter = it }, placeholder = "Find a tag")
+
+            if (shown.isEmpty()) {
+                Text("No tags match \"${filter.trim()}\".", style = ShioriText.sub, color = colors.textMuted, modifier = Modifier.padding(vertical = ShioriSpacing.Sp4))
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(shown, key = { it }) { tag ->
+                        val on = tag in draft
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { draft = if (on) draft - tag else draft + tag }
+                                .padding(vertical = ShioriSpacing.Sp3),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp3),
+                        ) {
+                            Icon(
+                                painterResource(if (on) R.drawable.ph_check_square_fill else R.drawable.ph_square_light),
+                                contentDescription = null,
+                                tint = if (on) colors.accentFg else colors.textFaint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(tag, style = ShioriText.body, color = if (on) colors.textPrimary else colors.textMuted, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    "Clear",
+                    style = ShioriText.sub,
+                    color = if (draft.isEmpty()) colors.textFaint else colors.accentFg,
+                    modifier = Modifier.clickable(enabled = draft.isNotEmpty()) { draft = emptySet() }.padding(ShioriSpacing.Sp3),
+                )
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(ShioriRadius.Md))
+                        .background(colors.accentMuted)
+                        .clickable { onApply(draft) }
+                        .padding(horizontal = ShioriSpacing.Sp5, vertical = ShioriSpacing.Sp3),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(if (draft.isEmpty()) "Show all titles" else "Apply ${draft.size}", style = ShioriText.sub, color = colors.accentFg)
                 }
             }
         }

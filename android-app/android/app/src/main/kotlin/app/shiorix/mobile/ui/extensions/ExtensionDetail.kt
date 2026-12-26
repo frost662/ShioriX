@@ -53,6 +53,7 @@ import app.shiorix.mobile.ui.components.ShioriToast
 import app.shiorix.mobile.ui.components.SkeletonRows
 import app.shiorix.mobile.ui.components.pressable
 import app.shiorix.mobile.ui.components.rememberHaptics
+import app.shiorix.mobile.ui.search.SourceOption
 import app.shiorix.mobile.ui.settings.ActionChip
 import app.shiorix.mobile.ui.settings.Danger
 import app.shiorix.mobile.ui.settings.GroupDivider
@@ -176,7 +177,12 @@ fun ExtensionDetailPage(
     }
 
     if (browsing && installed?.enabled == true) {
-        SourceBrowsePage(name, ref.packageName, ref.contentType, onBack = { browsing = false }, onOpenMedia = onOpenMedia)
+        SourceBrowsePage(
+            SourceOption("local:${ref.packageName}", name, onServer = false, packageName = ref.packageName),
+            ref.contentType,
+            onBack = { browsing = false },
+            onOpenMedia = onOpenMedia,
+        )
         return
     }
 

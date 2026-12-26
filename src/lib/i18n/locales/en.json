@@ -1924,7 +1924,14 @@
       "unpin": "Unpin source",
       "browse": "Browse source",
       "tags": "Tags",
-      "clearTags": "Clear tags"
+      "clearTags": "Clear tags",
+      "tagTitle": "Tags",
+      "chooseTags": "Choose…",
+      "findTag": "Find a tag",
+      "tagsSelected": "{{count}} selected",
+      "applyTags": "Apply {{count}}",
+      "showAllTitles": "Show all titles",
+      "noTagMatch": "No tags match “{{query}}”"
     }
   },
   "chrome": {

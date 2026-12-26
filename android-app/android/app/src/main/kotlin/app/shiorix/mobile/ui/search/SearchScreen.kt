@@ -1,16 +1,23 @@
 package app.shiorix.mobile.ui.search
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,12 +25,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shiorix.mobile.R
 import app.shiorix.mobile.backend.BackendMedia
@@ -40,7 +49,9 @@ import app.shiorix.mobile.ui.components.ShioriSearchField
 import app.shiorix.mobile.ui.components.ShioriTopBar
 import app.shiorix.mobile.ui.components.SkeletonPosterGrid
 import app.shiorix.mobile.ui.components.rememberReselectGridState
+import app.shiorix.mobile.ui.extensions.SourceBrowsePage
 import app.shiorix.mobile.ui.theme.ShioriSpacing
+import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +80,9 @@ fun SearchScreen(
     var refresh by remember { mutableIntStateOf(0) }
     var noSources by remember { mutableStateOf(false) }
     val answers = remember { mutableStateListOf<SourceAnswer>() }
+    // A source picked from the Browse button; its browse page replaces Discover until Back.
+    var browsing by remember { mutableStateOf<Pair<SourceOption, MediaContentType>?>(null) }
+    var pickingSource by remember { mutableStateOf(false) }
 
     val activeType = ContentTypeFilterController.current
     val serverMode by ServerSession.serverMode.collectAsState()
@@ -115,10 +129,16 @@ fun SearchScreen(
     val results = dedupeMedia(interleave(answers.mapNotNull { it.items }))
     val loading = answers.any { it.items == null }
 
+    browsing?.let { (option, type) ->
+        SourceBrowsePage(option, type, onBack = { browsing = null }, onOpenMedia = onOpenMedia)
+        return
+    }
+
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         ShioriTopBar(
             title = "Discover",
             trailing = {
+                ShioriHeaderAction(R.drawable.ph_globe_light, "Browse a source") { pickingSource = true }
                 ShioriHeaderAction(R.drawable.ph_arrows_clockwise_light, "Refresh", active = loading) { refresh++ }
                 ShioriHeaderAction(R.drawable.ph_puzzle_piece_light, "Extensions", onClick = onOpenExtensions)
             },
@@ -153,6 +173,65 @@ fun SearchScreen(
             }
         }
     }
+
+    if (pickingSource) {
+        SourcePickerSheet(
+            types = types,
+            onPick = { option, type -> pickingSource = false; browsing = option to type },
+            onDismiss = { pickingSource = false },
+        )
+    }
+}
+
+/** Lists every enabled source for the types Discover is showing; tapping one opens its browse page. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SourcePickerSheet(
+    types: List<MediaContentType>,
+    onPick: (SourceOption, MediaContentType) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = ShioriTheme.colors
+    var sources by remember { mutableStateOf<List<Pair<SourceOption, MediaContentType>>?>(null) }
+    LaunchedEffect(types) {
+        sources = types.flatMap { type -> SearchBackends.options(context, type).map { it to type } }
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.bgSurface) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4),
+            verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2),
+        ) {
+            Text("Browse a source", style = ShioriText.heading, color = colors.textPrimary)
+            when (val list = sources) {
+                null -> Text("Loading sources…", style = ShioriText.sub, color = colors.textMuted, modifier = Modifier.padding(vertical = ShioriSpacing.Sp4))
+                else -> if (list.isEmpty()) {
+                    Text("No sources installed. Add some from Extensions.", style = ShioriText.sub, color = colors.textMuted, modifier = Modifier.padding(vertical = ShioriSpacing.Sp4))
+                } else {
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                        items(list, key = { it.first.key }) { (option, type) ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onPick(option, type) }.padding(vertical = ShioriSpacing.Sp3),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(option.name, style = ShioriText.body, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Text(sourceTypeLabel(type), style = ShioriText.label, color = colors.textFaint, modifier = Modifier.padding(start = ShioriSpacing.Sp3))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun sourceTypeLabel(type: MediaContentType) = when (type) {
+    MediaContentType.MANGA -> "MANGA"
+    MediaContentType.ANIME -> "ANIME"
+    MediaContentType.NOVEL -> "NOVEL"
 }
 
 @Composable
