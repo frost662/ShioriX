@@ -136,12 +136,12 @@ mod imp {
         let stream = InMemoryRandomAccessStream::new().map_err(msg)?;
         let writer = DataWriter::CreateDataWriter(&stream).map_err(msg)?;
         writer.WriteBytes(bytes).map_err(msg)?;
-        writer.StoreAsync().map_err(msg)?.get().map_err(msg)?;
-        writer.FlushAsync().map_err(msg)?.get().map_err(msg)?;
+        writer.StoreAsync().map_err(msg)?.join().map_err(msg)?;
+        writer.FlushAsync().map_err(msg)?.join().map_err(msg)?;
         stream.Seek(0).map_err(msg)?;
 
-        let decoder = BitmapDecoder::CreateAsync(&stream).map_err(msg)?.get().map_err(msg)?;
-        let decoded = decoder.GetSoftwareBitmapAsync().map_err(msg)?.get().map_err(msg)?;
+        let decoder = BitmapDecoder::CreateAsync(&stream).map_err(msg)?.join().map_err(msg)?;
+        let decoded = decoder.GetSoftwareBitmapAsync().map_err(msg)?.join().map_err(msg)?;
         let width = decoded.PixelWidth().map_err(msg)? as u32;
         let height = decoded.PixelHeight().map_err(msg)? as u32;
         let bitmap = if decoded.BitmapPixelFormat().map_err(msg)? == BitmapPixelFormat::Bgra8 {
@@ -150,7 +150,7 @@ mod imp {
             SoftwareBitmap::Convert(&decoded, BitmapPixelFormat::Bgra8).map_err(msg)?
         };
 
-        let result = engine.RecognizeAsync(&bitmap).map_err(msg)?.get().map_err(msg)?;
+        let result = engine.RecognizeAsync(&bitmap).map_err(msg)?.join().map_err(msg)?;
         let lines_view = result.Lines().map_err(msg)?;
         let mut lines = Vec::new();
         for i in 0..lines_view.Size().map_err(msg)? {
