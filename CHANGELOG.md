@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3
+
+- Windows: Mozilla's Bergamot is available as a translation service. It translates on this PC without internet. Each language is downloaded once from Mozilla's model registry and checked against its SHA-256 before use.
+- Android: Bergamot is not in this version yet. It needs a native build, which is coming next.
+
 ## 1.4.2
 
 - Windows: translation no longer fails with "Failed to fetch". The page is now read through the app's own image loader, which also fixes the Google and Lingva errors.

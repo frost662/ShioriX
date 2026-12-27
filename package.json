@@ -1,22 +1,22 @@
 {
   "name": "shiorix",
   "private": true,
-  "version": "1.4.2",
+  "version": "1.4.3",
   "type": "module",
   "packageManager": "pnpm@12.9.0",
   "imports": {
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "dev": "vite dev",
+    "dev": "node scripts/copy-bergamot.mjs && vite dev",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json --watch",
     "check:i18n": "node scripts/check-i18n.mjs",
     "test": "node --test 'src/lib/**/*.test.ts'",
-    "build:static": "cross-env SHIORIX_TARGET=static vite build",
-    "build:node": "SHIORIX_TARGET=node vite build",
+    "build:static": "node scripts/copy-bergamot.mjs && cross-env SHIORIX_TARGET=static vite build",
+    "build:node": "node scripts/copy-bergamot.mjs && SHIORIX_TARGET=node vite build",
     "tauri:dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
     "tauri:build": "tauri build"
   },
@@ -36,6 +36,7 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
+    "@browsermt/bergamot-translator": "0.4.9",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2.8.0",

@@ -17,7 +17,7 @@
     { value: 'de', label: 'Deutsch' }, { value: 'pt', label: 'Português' }, { value: 'ru', label: 'Русский' }, { value: 'vi', label: 'Tiếng Việt' },
     { value: 'id', label: 'Bahasa Indonesia' },
   ]
-  const TRANSLATE_SERVICE_OPTIONS: { value: NonNullable<Settings['translateService']>; label: string }[] = [{ value: 'gtx', label: 'Google (no key)' }, { value: 'index', label: 'Index-Translate' }, { value: 'lingva', label: 'Lingva' }, { value: 'google', label: 'Google (key)' }]
+  const TRANSLATE_SERVICE_OPTIONS: { value: NonNullable<Settings['translateService']>; label: string }[] = [{ value: 'bergamot', label: 'Bergamot (offline)' }, { value: 'gtx', label: 'Google (no key)' }, { value: 'index', label: 'Index-Translate' }, { value: 'lingva', label: 'Lingva' }, { value: 'google', label: 'Google (key)' }]
   const FIT_MODE_OPTIONS: [FitMode, MessageKey][] = [['width','settings.reader.fitWidth'],['height','settings.reader.fitHeight'],['screen','settings.reader.fitScreen'],['original','settings.reader.fitOriginal']]
 </script>
 

@@ -386,7 +386,7 @@
       "translateTarget": "Translate into",
       "translateTargetDesc": "The language the text is translated into",
       "translateServiceLabel": "Service",
-      "translateServiceDesc": "Google (no key) and Index-Translate need no account. Google (key) needs a Cloud Translation key. Lingva needs a working Lingva server",
+      "translateServiceDesc": "Bergamot runs offline once a language is downloaded. Google (no key) and Index-Translate need no account. Google (key) needs a Cloud Translation key. Lingva needs a working Lingva server",
       "translateGoogleKey": "Google API key",
       "translateGoogleKeyDesc": "Cloud Translation API must be enabled for this key",
       "translateLingvaUrl": "Lingva address",

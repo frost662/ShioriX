@@ -17,6 +17,7 @@
   import { translateState } from "#lib/components/media/manga/lib/translatePage.svelte.ts";
 
   const translateServices: { value: NonNullable<Settings["translateService"]>; label: string }[] = [
+    { value: "bergamot", label: "Bergamot (offline)" },
     { value: "gtx", label: "Google (no key)" },
     { value: "index", label: "Index-Translate" },
     { value: "lingva", label: "Lingva" },

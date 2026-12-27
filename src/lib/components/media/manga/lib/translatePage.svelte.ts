@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { settingsState } from "#lib/state/settings.svelte.ts";
 import type { Settings } from "#lib/types/settings.ts";
 import { resolveUrl } from "#lib/core/cache/pageCache.ts";
+import { translateWithBergamot } from "./bergamot.ts";
 import { clusterLines, readingOrder, bubbleBox, fitText, type Box, type OcrLine } from "./translateLayout.ts";
 
 /** The last translation problem, shown in the reader panel. Empty when the last page worked. */
@@ -68,16 +69,19 @@ async function translatePage(src: string, s: Settings): Promise<string> {
   const clusters = clusterLines(page.lines);
   if (clusters.length === 0) return src;
   const texts = clusters.map(readingOrder);
-  const translated = await invoke<string[]>("translate_texts", {
-    req: {
-      service: s.translateService ?? "lingva",
-      texts,
-      source,
-      target: s.translateTarget ?? "en",
-      googleKey: s.translateGoogleKey ?? "",
-      lingvaUrl: s.translateLingvaUrl?.trim() || DEFAULT_LINGVA,
-    },
-  });
+  const target = s.translateTarget ?? "en";
+  const translated = s.translateService === "bergamot"
+    ? await translateWithBergamot(texts, source, target)
+    : await invoke<string[]>("translate_texts", {
+      req: {
+        service: s.translateService ?? "lingva",
+        texts,
+        source,
+        target,
+        googleKey: s.translateGoogleKey ?? "",
+        lingvaUrl: s.translateLingvaUrl?.trim() || DEFAULT_LINGVA,
+      },
+    });
 
   const image = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
