@@ -51,7 +51,56 @@ object AiModels {
         ),
     )
 
-    val families: List<AiFamily> = listOf(cat)
+    private val index = family(
+        id = "index",
+        title = "Index-Translate 2B",
+        languages = "150 languages",
+        license = "Apache-2.0",
+        repo = "https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/main/",
+        prefix = "Index-Translate-2B",
+        recommended = "Q4_K_M",
+        quants = listOf(
+            "IQ4_XS" to 1_230_000_000L,
+            "Q2_K" to 990_000_000L,
+            "Q3_K_S" to 1_050_000_000L,
+            "Q3_K_M" to 1_130_000_000L,
+            "Q3_K_L" to 1_200_000_000L,
+            "Q4_K_S" to 1_250_000_000L,
+            "Q4_K_M" to 1_310_000_000L,
+            "Q5_K_S" to 1_420_000_000L,
+            "Q5_K_M" to 1_450_000_000L,
+            "Q6_K" to 1_610_000_000L,
+            "Q8_0" to 2_080_000_000L,
+            "f16" to 3_900_000_000L,
+        ),
+    )
+
+    // Community GGUF conversion of naver-hyperclovax's model. The original repo is gated; this copy is not.
+    private val hyperclovax = family(
+        id = "hyperclovax",
+        title = "HyperCLOVAX SEED 1.5B",
+        languages = "Korean and English",
+        license = "HyperCLOVAX SEED license",
+        repo = "https://huggingface.co/mradermacher/HyperCLOVAX-SEED-Text-Instruct-1.5B-hf-GGUF/resolve/main/",
+        prefix = "HyperCLOVAX-SEED-Text-Instruct-1.5B-hf",
+        recommended = "Q4_K_M",
+        quants = listOf(
+            "IQ4_XS" to 919_000_000L,
+            "Q2_K" to 687_000_000L,
+            "Q3_K_S" to 774_000_000L,
+            "Q3_K_M" to 843_000_000L,
+            "Q3_K_L" to 904_000_000L,
+            "Q4_K_S" to 961_000_000L,
+            "Q4_K_M" to 1_010_000_000L,
+            "Q5_K_S" to 1_120_000_000L,
+            "Q5_K_M" to 1_150_000_000L,
+            "Q6_K" to 1_310_000_000L,
+            "Q8_0" to 1_690_000_000L,
+            "f16" to 3_180_000_000L,
+        ),
+    )
+
+    val families: List<AiFamily> = listOf(cat, index, hyperclovax)
 
     val all: List<AiModel> = families.flatMap { it.models }
 

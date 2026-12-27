@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- Android: two more models for AI translation. Index-Translate 2B (150 languages, Apache-2.0) and HyperCLOVAX SEED 1.5B (Korean and English, HyperCLOVAX SEED license), each in the same range of sizes as CAT-Translate.
+
 ## 1.5.1
 
 - Android: AI models are grouped. Each model has a drop-down of its sizes, and downloaded models are listed at the top of Settings, Translation.
