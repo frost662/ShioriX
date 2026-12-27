@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+- Android: AI models are grouped. Each model has a drop-down of its sizes, and downloaded models are listed at the top of Settings, Translation.
+- Android: the reader panel's Translation section shows what is running now: the service, and for AI the model and whether it is loaded.
+- Android: the service choices wrap onto new lines instead of running off the edge.
+
 ## 1.5.0
 
 - Android: AI translation on this phone, using llama.cpp. Download CAT-Translate 1.4B (Japanese to English, MIT license) in several sizes from Settings, Translation. Load one from the reader panel and unload it when you're done. The model runs offline, but it is slower than ML Kit.

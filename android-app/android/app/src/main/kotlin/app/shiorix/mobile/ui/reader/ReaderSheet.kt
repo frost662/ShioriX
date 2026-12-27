@@ -38,6 +38,8 @@ import app.shiorix.mobile.ai.AiState
 import app.shiorix.mobile.translate.TranslatePrefs
 import app.shiorix.mobile.ui.settings.ActionChip
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -160,6 +162,7 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                     )
                     if (TranslatePrefs.enabled) {
                         Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
+                            RunningStatus()
                             Choices("Service", TranslateService.entries, TranslatePrefs.service, { it.label }) { TranslatePrefs.changeService(it) }
                             if (TranslatePrefs.service == TranslateService.AI) AiModelControls()
                         }
@@ -169,6 +172,27 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
             }
         }
     }
+}
+
+/** Says which service is translating right now, and for AI which model and whether it's loaded. */
+@Composable
+private fun RunningStatus() {
+    val engine by AiEngine.state.collectAsState()
+    val service = TranslatePrefs.service
+    val text = if (service != TranslateService.AI) {
+        "Running now: ${service.label}"
+    } else {
+        val model = AiModels.find(TranslatePrefs.aiModelId)
+        val state = when {
+            model == null -> "no model chosen"
+            (engine as? AiState.Loaded)?.modelId == model.id -> "loaded"
+            engine is AiState.Loading -> "loading…"
+            engine is AiState.Failed -> "not loaded: ${(engine as AiState.Failed).message}"
+            else -> "not loaded"
+        }
+        "Running now: AI model · ${model?.title ?: "none"} · $state"
+    }
+    Text(text, style = ShioriText.meta, color = ShioriTheme.colors.accentFg)
 }
 
 /** Picks a downloaded AI model and loads or unloads it. Loaded models use memory, so this is the only place that loads one. */
@@ -213,11 +237,12 @@ private fun Group(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(ShioriRadius.Xl)).background(ShioriTheme.colors.bgRaised)) { content() }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> Choices(label: String, options: List<T>, selected: T, text: (T) -> String, onPick: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
         Text(label, style = ShioriText.body, color = ShioriTheme.colors.textSecondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
             options.forEach { option -> ShioriChip(text(option), option == selected) { onPick(option) } }
         }
     }

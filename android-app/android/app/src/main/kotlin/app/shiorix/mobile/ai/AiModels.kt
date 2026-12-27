@@ -1,8 +1,10 @@
 package app.shiorix.mobile.ai
 
-/** A small translation model in GGUF format, downloaded from Hugging Face. */
+/** One downloadable quantization of a model. */
 data class AiModel(
     val id: String,
+    val family: String,
+    val quant: String,
     val title: String,
     val languages: String,
     val fileName: String,
@@ -13,37 +15,73 @@ data class AiModel(
     val recommended: Boolean = false,
 )
 
+/** A model with its quantizations, shown as one entry with a drop-down. */
+data class AiFamily(
+    val id: String,
+    val title: String,
+    val languages: String,
+    val license: String,
+    val models: List<AiModel>,
+)
+
 object AiModels {
     private const val CAT_REPO = "https://huggingface.co/mradermacher/CAT-Translate-1.4b-GGUF/resolve/main/"
 
-    val all: List<AiModel> = listOf(
-        cat("IQ4_XS", 818_000_000L),
-        cat("Q2_K", 630_000_000L),
-        cat("Q3_K_S", 715_000_000L),
-        cat("Q3_K_M", 765_000_000L),
-        cat("Q3_K_L", 796_000_000L),
-        cat("Q4_K_S", 879_000_000L),
-        cat("Q4_K_M", 931_000_000L, recommended = true),
-        cat("Q5_K_S", 1_010_000_000L),
-        cat("Q5_K_M", 1_060_000_000L),
-        cat("Q6_K", 1_220_000_000L),
-        cat("Q8_0", 1_500_000_000L),
-        cat("f16", 2_820_000_000L),
+    private val cat = family(
+        id = "cat",
+        title = "CAT-Translate 1.4B",
+        languages = "Japanese to English",
+        license = "MIT",
+        repo = CAT_REPO,
+        prefix = "CAT-Translate-1.4b",
+        recommended = "Q4_K_M",
+        quants = listOf(
+            "IQ4_XS" to 818_000_000L,
+            "Q2_K" to 630_000_000L,
+            "Q3_K_S" to 715_000_000L,
+            "Q3_K_M" to 765_000_000L,
+            "Q3_K_L" to 796_000_000L,
+            "Q4_K_S" to 879_000_000L,
+            "Q4_K_M" to 931_000_000L,
+            "Q5_K_S" to 1_010_000_000L,
+            "Q5_K_M" to 1_060_000_000L,
+            "Q6_K" to 1_220_000_000L,
+            "Q8_0" to 1_500_000_000L,
+            "f16" to 2_820_000_000L,
+        ),
     )
+
+    val families: List<AiFamily> = listOf(cat)
+
+    val all: List<AiModel> = families.flatMap { it.models }
 
     fun find(id: String?): AiModel? = all.firstOrNull { it.id == id }
 
-    private fun cat(quant: String, sizeBytes: Long, recommended: Boolean = false): AiModel {
-        val file = "CAT-Translate-1.4b.$quant.gguf"
-        return AiModel(
-            id = "cat-$quant",
-            title = "CAT-Translate 1.4B ($quant)",
-            languages = "Japanese to English",
-            fileName = file,
-            url = CAT_REPO + file,
-            sizeBytes = sizeBytes,
-            license = "MIT",
-            recommended = recommended,
-        )
+    private fun family(
+        id: String,
+        title: String,
+        languages: String,
+        license: String,
+        repo: String,
+        prefix: String,
+        recommended: String,
+        quants: List<Pair<String, Long>>,
+    ): AiFamily {
+        val models = quants.map { (quant, size) ->
+            val file = "$prefix.$quant.gguf"
+            AiModel(
+                id = "$id-$quant",
+                family = id,
+                quant = quant,
+                title = "$title ($quant)",
+                languages = languages,
+                fileName = file,
+                url = repo + file,
+                sizeBytes = size,
+                license = license,
+                recommended = quant == recommended,
+            )
+        }
+        return AiFamily(id, title, languages, license, models)
     }
 }

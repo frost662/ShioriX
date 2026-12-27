@@ -2,6 +2,7 @@ package app.shiorix.mobile.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.shiorix.mobile.R
 import app.shiorix.mobile.ai.AiEngine
+import app.shiorix.mobile.ai.AiModel
 import app.shiorix.mobile.ai.AiModelStore
 import app.shiorix.mobile.ai.AiModels
 import app.shiorix.mobile.ai.AiState
@@ -167,40 +171,81 @@ private fun AiModelsGroup() {
     val engine by AiEngine.state.collectAsState()
     TranslatePrefs.init(context)
 
-    SettingsGroup(
-        "AI models",
-        footer = "Small language models that run on this phone. Each file is large and downloads once. Load one from the reader panel when you want to use it.",
-    ) {
-        AiModels.all.forEachIndexed { index, model ->
-            if (index > 0) GroupDivider()
-            val downloaded = remember(version, model.id) { AiModelStore.isDownloaded(context, model) }
-            val loaded = (engine as? AiState.Loaded)?.modelId == model.id
-            Column(Modifier.padding(ShioriSpacing.Sp3), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
-                Text(if (model.recommended) "${model.title} · recommended" else model.title, style = ShioriText.sub, color = colors.textSecondary)
-                Text("${model.languages} · ${sizeLabel(model.sizeBytes)} · ${model.license} license", style = ShioriText.meta, color = colors.textFaint)
-                val fraction = progress[model.id]
-                when {
-                    fraction != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Downloading ${(fraction * 100).toInt()}%", style = ShioriText.meta, color = colors.textMuted)
-                        ActionChip("Cancel") { AiModelStore.cancel(model) }
+    val downloaded = remember(version) { AiModels.all.filter { AiModelStore.isDownloaded(context, it) } }
+    val loadedId = (engine as? AiState.Loaded)?.modelId
+
+    // Downloaded models come first, so the one in use is easy to find.
+    if (downloaded.isNotEmpty()) {
+        SettingsGroup("On this phone", footer = "Load one of these from the reader panel, under Translation.") {
+            downloaded.forEachIndexed { index, model ->
+                if (index > 0) GroupDivider()
+                val inUse = TranslatePrefs.aiModelId == model.id
+                Column(Modifier.padding(ShioriSpacing.Sp3), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                        Text(model.title, style = ShioriText.sub, color = colors.textSecondary)
+                        if (inUse) Text("In use", style = ShioriText.meta, color = colors.accentFg)
                     }
-                    downloaded -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
-                        Text(if (loaded) "Loaded" else "On this phone", style = ShioriText.meta, color = colors.accentFg)
+                    Text("${model.languages} · ${sizeLabel(model.sizeBytes)} · ${model.license} license", style = ShioriText.meta, color = colors.textFaint)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                        if (!inUse) ActionChip("Use", accent = true) { TranslatePrefs.changeAiModel(model.id) }
                         Spacer(Modifier.weight(1f))
-                        if (TranslatePrefs.aiModelId != model.id) {
-                            ActionChip("Use", accent = true) { TranslatePrefs.changeAiModel(model.id) }
-                        }
                         ActionChip("Delete", danger = true) {
                             scope.launch {
-                                if (loaded) AiEngine.unload()
-                                if (TranslatePrefs.aiModelId == model.id) TranslatePrefs.changeAiModel(null)
+                                if (loadedId == model.id) AiEngine.unload()
+                                if (inUse) TranslatePrefs.changeAiModel(null)
                                 AiModelStore.delete(context, model)
                             }
                         }
                     }
-                    else -> ActionChip("Download", accent = true) { AiModelStore.download(context, model) }
                 }
-                errors[model.id]?.let { Text(it, style = ShioriText.meta, color = Danger) }
+            }
+        }
+    }
+
+    SettingsGroup("Download a model", footer = "Each model comes in several sizes. Smaller files use less memory and run faster, but translate less accurately.") {
+        AiModels.families.forEachIndexed { index, family ->
+            if (index > 0) GroupDivider()
+            var quant by remember(family.id) { mutableStateOf(family.models.firstOrNull { it.recommended } ?: family.models.first()) }
+            val isDownloaded = remember(version, quant.id) { AiModelStore.isDownloaded(context, quant) }
+            val fraction = progress[quant.id]
+            Column(Modifier.padding(ShioriSpacing.Sp3), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                Text(family.title, style = ShioriText.sub, color = colors.textSecondary)
+                Text("${family.languages} · ${family.license} license", style = ShioriText.meta, color = colors.textFaint)
+                QuantDropdown(family.models, quant, downloadedIds = downloaded.map { it.id }.toSet()) { quant = it }
+                when {
+                    fraction != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Downloading ${(fraction * 100).toInt()}%", style = ShioriText.meta, color = colors.textMuted)
+                        ActionChip("Cancel") { AiModelStore.cancel(quant) }
+                    }
+                    isDownloaded -> Text("On this phone. Use it from the list above", style = ShioriText.meta, color = colors.accentFg)
+                    else -> ActionChip("Download ${quant.quant}", accent = true) { AiModelStore.download(context, quant) }
+                }
+                errors[quant.id]?.let { Text(it, style = ShioriText.meta, color = Danger) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuantDropdown(models: List<AiModel>, selected: AiModel, downloadedIds: Set<String>, onPick: (AiModel) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ActionChip("${selected.quant} · ${sizeLabel(selected.sizeBytes)}${if (selected.id in downloadedIds) " ✓" else ""}  ▾") { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            models.forEach { model ->
+                val tags = listOfNotNull(
+                    if (model.recommended) "recommended" else null,
+                    if (model.id in downloadedIds) "on this phone" else null,
+                ).joinToString(" · ")
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "${model.quant} · ${sizeLabel(model.sizeBytes)}" + if (tags.isNotEmpty()) "  ($tags)" else "",
+                            style = ShioriText.sub,
+                        )
+                    },
+                    onClick = { onPick(model); open = false },
+                )
             }
         }
     }
