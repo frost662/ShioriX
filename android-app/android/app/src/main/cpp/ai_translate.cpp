@@ -80,7 +80,7 @@ Java_app_shiorix_mobile_ai_LlamaNative_nativeLoad(JNIEnv *env, jobject, jstring 
 
     const std::string path = to_std(env, jpath);
     llama_model_params mparams = llama_model_default_params();
-    mparams.use_mmap = true;
+    // Weights are memory-mapped by default in this llama.cpp version.
     llama_model *model = llama_model_load_from_file(path.c_str(), mparams);
     if (!model) {
         __android_log_print(ANDROID_LOG_ERROR, TAG, "Could not load model %s", path.c_str());
