@@ -158,6 +158,56 @@ private class LingvaTranslator(private val client: OkHttpClient, private val bas
     }
 }
 
+/**
+ * Groups OCR boxes that sit close together, so a bubble's columns or lines end up in one cluster.
+ * A box joins another when the other is within about one character height of it.
+ */
+private fun clusterLines(lines: List<OcrLine>): List<List<OcrLine>> {
+    val parent = IntArray(lines.size) { it }
+    fun find(i: Int): Int {
+        var x = i
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        }
+        return x
+    }
+    for (i in lines.indices) {
+        for (j in i + 1 until lines.size) {
+            val a = lines[i].box
+            val b = lines[j].box
+            val reach = (minOf(a.width(), a.height()) + minOf(b.width(), b.height())) / 2f
+            val grown = Rect(a.left - reach.toInt(), a.top - reach.toInt(), a.right + reach.toInt(), a.bottom + reach.toInt())
+            if (Rect.intersects(grown, b)) parent[find(i)] = find(j)
+        }
+    }
+    return lines.indices.groupBy { find(it) }.values.map { indices -> indices.map { lines[it] } }
+}
+
+/** Vertical text reads right to left, column by column; horizontal text reads top to bottom. */
+private fun readingOrder(cluster: List<OcrLine>): String {
+    val vertical = cluster.count { it.box.height() > it.box.width() } * 2 > cluster.size
+    val ordered = if (vertical) {
+        cluster.sortedWith(compareByDescending<OcrLine> { it.box.centerX() }.thenBy { it.box.top })
+    } else {
+        cluster.sortedWith(compareBy<OcrLine> { it.box.top }.thenBy { it.box.left })
+    }
+    return ordered.joinToString(" ") { it.text }
+}
+
+/**
+ * The area a translation is drawn in. Tall, narrow columns are widened so the translation
+ * can run horizontally, word by word, instead of one letter per line.
+ */
+private fun bubbleBox(cluster: List<OcrLine>, pageW: Int): Rect {
+    val union = Rect(cluster[0].box)
+    cluster.forEach { union.union(it.box) }
+    if (union.height() <= 1.6f * union.width()) return union
+    val wanted = minOf(pageW, maxOf(union.width() * 2, minOf(union.height() * 0.8f, pageW * 0.6f).toInt()))
+    val left = (union.centerX() - wanted / 2).coerceIn(0, pageW - wanted)
+    return Rect(left, union.top, left + wanted, union.bottom)
+}
+
 /** Language models for ML Kit's offline translation. Each one is downloaded once and kept on the phone. */
 object MlKitModels {
     fun all(): List<String> = TranslateLanguage.getAllLanguages().sortedBy { name(it) }
@@ -189,15 +239,19 @@ object PageTranslator {
         val lines = withContext(Dispatchers.Default) { Ocr.read(bitmap, script) }
             .filter { line -> line.text.any { it.isLetterOrDigit() } }
 
-        val translated = if (lines.isEmpty()) emptyList() else translator().translate(lines.map { it.text }, script.tag, TranslatePrefs.target)
+        // One speech bubble is often several OCR boxes (one per vertical column). Translate the bubble as one sentence.
+        val clusters = clusterLines(lines)
+        val texts = clusters.map { readingOrder(it) }
+        val translated = if (texts.isEmpty()) emptyList() else translator().translate(texts, script.tag, TranslatePrefs.target)
 
         val w = bitmap.width.toFloat()
         val h = bitmap.height.toFloat()
-        val blocks = lines.zip(translated)
-            .filter { (line, text) -> text.isNotBlank() && text != line.text }
-            .map { (line, text) ->
-                TranslatedBlock(line.box.left / w, line.box.top / h, line.box.right / w, line.box.bottom / h, line.text, text)
-            }
+        val blocks = clusters.indices.mapNotNull { i ->
+            val text = translated.getOrNull(i) ?: return@mapNotNull null
+            if (text.isBlank() || text == texts[i]) return@mapNotNull null
+            val box = bubbleBox(clusters[i], bitmap.width)
+            TranslatedBlock(box.left / w, box.top / h, box.right / w, box.bottom / h, texts[i], text)
+        }
         return PageTranslation(bitmap.width, bitmap.height, blocks).also { cache.put(key, it) }
     }
 

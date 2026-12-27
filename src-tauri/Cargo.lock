@@ -3391,8 +3391,9 @@ dependencies = [
 
 [[package]]
 name = "shiorix"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
+ "base64 0.22.1",
  "dirs 7.0.0",
  "font-kit",
  "nix 0.32.0",

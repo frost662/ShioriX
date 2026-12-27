@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1
+
+- Android: translated text in vertical Japanese bubbles is now drawn horizontally. Columns that belong to one bubble are joined and read in the right order, so the translation no longer wraps one letter per line.
+- Windows: translate the text on manga pages. The page text is read with Windows text recognition, then translated with Google (your API key) or Lingva. The translated copy of each page is shown in place of the original.
+- Windows reader panel, Translation: turn it on or off and pick the service. Settings, Reader, Translate text: the reading language, the language to translate into, the service, the Google key and the Lingva address.
+- Windows: the Japanese OCR language must be installed in Windows language settings for Japanese pages. Offline translation (ML Kit) is Android only.
+
 ## 1.4.0
 
 - Android: translate the text on manga and manhwa pages. The text is read on the phone, then written over the page in the language you choose.

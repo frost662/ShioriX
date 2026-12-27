@@ -11,6 +11,13 @@
   const TRANSITION_OPTIONS: [Settings['transition'], MessageKey][] = [['none','common.none'],['fade','settings.reader.transitionFade'],['slide','settings.reader.transitionSlide'],['flip','settings.reader.transitionTurn']]
   const READING_DIR_OPTIONS: [Settings['readingDirection'], MessageKey][] = [['ltr','settings.reader.dirLtr'],['rtl','settings.reader.dirRtl']]
   const BAR_POS_OPTIONS: [NonNullable<Settings['barPosition']>, MessageKey][] = [['top','settings.reader.barTop'],['left','settings.reader.barLeft'],['right','settings.reader.barRight']]
+  const TRANSLATE_SOURCE_OPTIONS: [NonNullable<Settings['translateSource']>, MessageKey][] = [['ja','settings.reader.langJa'],['zh','settings.reader.langZh'],['ko','settings.reader.langKo'],['en','settings.reader.langLatin']]
+  const TRANSLATE_TARGET_OPTIONS: { value: string; label: string }[] = [
+    { value: 'en', label: 'English' }, { value: 'zh-CN', label: '简体中文' }, { value: 'es', label: 'Español' }, { value: 'fr', label: 'Français' },
+    { value: 'de', label: 'Deutsch' }, { value: 'pt', label: 'Português' }, { value: 'ru', label: 'Русский' }, { value: 'vi', label: 'Tiếng Việt' },
+    { value: 'id', label: 'Bahasa Indonesia' },
+  ]
+  const TRANSLATE_SERVICE_OPTIONS: { value: NonNullable<Settings['translateService']>; label: string }[] = [{ value: 'lingva', label: 'Lingva' }, { value: 'google', label: 'Google' }]
   const FIT_MODE_OPTIONS: [FitMode, MessageKey][] = [['width','settings.reader.fitWidth'],['height','settings.reader.fitHeight'],['screen','settings.reader.fitScreen'],['original','settings.reader.fitOriginal']]
 </script>
 
@@ -62,6 +69,36 @@
         <SettingSelect value={settingsState.settings.fitMode ?? 'width'} options={translatedOptions(FIT_MODE_OPTIONS)} onchange={(v) => updateSettings({ fitMode: v })} />
       </div>
       <SettingToggle label={t('settings.reader.contrast')} desc={t('settings.reader.contrastDesc')} checked={settingsState.settings.optimizeContrast} onchange={(v) => updateSettings({ optimizeContrast: v })} />
+    </div>
+  </div>
+
+  <div class="s-section">
+    <p class="s-section-title">{t('settings.reader.translateTitle')}</p>
+    <div class="s-section-body">
+      <SettingToggle label={t('settings.reader.translateToggle')} desc={t('settings.reader.translateToggleDesc')} checked={settingsState.settings.translateEnabled ?? false} onchange={(v) => updateSettings({ translateEnabled: v })} />
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.reader.translateSource')}</span><span class="s-desc">{t('settings.reader.translateSourceDesc')}</span></div>
+        <SettingSelect value={settingsState.settings.translateSource ?? 'ja'} options={translatedOptions(TRANSLATE_SOURCE_OPTIONS)} onchange={(v) => updateSettings({ translateSource: v })} />
+      </div>
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.reader.translateTarget')}</span><span class="s-desc">{t('settings.reader.translateTargetDesc')}</span></div>
+        <SettingSelect value={settingsState.settings.translateTarget ?? 'en'} options={TRANSLATE_TARGET_OPTIONS} onchange={(v) => updateSettings({ translateTarget: v })} />
+      </div>
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.reader.translateServiceLabel')}</span><span class="s-desc">{t('settings.reader.translateServiceDesc')}</span></div>
+        <SettingSelect value={settingsState.settings.translateService ?? 'lingva'} options={TRANSLATE_SERVICE_OPTIONS} onchange={(v) => updateSettings({ translateService: v })} />
+      </div>
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.reader.translateGoogleKey')}</span><span class="s-desc">{t('settings.reader.translateGoogleKeyDesc')}</span></div>
+        <input class="s-input mono" type="password" autocomplete="off" spellcheck="false" value={settingsState.settings.translateGoogleKey ?? ''}
+          onchange={(e) => updateSettings({ translateGoogleKey: e.currentTarget.value.trim() })} />
+      </div>
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.reader.translateLingvaUrl')}</span><span class="s-desc">{t('settings.reader.translateLingvaUrlDesc')}</span></div>
+        <input class="s-input mono" type="url" spellcheck="false" placeholder="https://lingva.ml" value={settingsState.settings.translateLingvaUrl ?? ''}
+          onchange={(e) => updateSettings({ translateLingvaUrl: e.currentTarget.value.trim() })} />
+      </div>
+      <p class="s-desc">{t('settings.reader.translateNote')}</p>
     </div>
   </div>
 

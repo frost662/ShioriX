@@ -241,6 +241,13 @@ export interface Settings {
 	tapToToggleBar?: boolean
 	readerBackground?: 'theme' | 'black' | 'gray' | 'white'
 	readerPageFilter?: 'none' | 'grayscale' | 'invert'
+	/** Translate the text on manga pages. Off unless turned on in the reader panel. */
+	translateEnabled?: boolean
+	translateService?: 'google' | 'lingva'
+	translateSource?: 'ja' | 'zh' | 'ko' | 'en'
+	translateTarget?: string
+	translateGoogleKey?: string
+	translateLingvaUrl?: string
 	automationEnabled?: boolean
 	automationEnforceGlobal?: boolean
 	automationDefaults?: Partial<MangaPrefs>

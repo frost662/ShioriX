@@ -114,6 +114,8 @@ pub fn run() {
             commands::storage::get_credential,
             commands::biometric::windows_hello_authenticate,
             commands::biometric::windows_hello_available,
+            commands::translate::ocr_page,
+            commands::translate::translate_texts,
             backend::backend_url,
             backend::backend_data_dir,
             backend::get_backend_log,

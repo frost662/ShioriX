@@ -7,6 +7,7 @@
   import { app, appState }                 from "#lib/state/app.svelte.ts";
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
   import { resolveUrl, preloadImage, measureAspect, measureNear, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { resolvePageUrl } from "#lib/components/media/manga/lib/translatePage.svelte.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
@@ -791,7 +792,7 @@
     {barPosition}
     onGetZoom={() => zoom}
     onSetZoom={setReaderZoom}
-    resolveUrl={(url, priority) => resolveUrl(url, useBlob, priority)}
+    resolveUrl={(url, priority) => resolvePageUrl(url, useBlob, priority)}
     onTap={handleTap}
     onWheel={handleWheel}
     onToggleUi={toggleUiVisibility}

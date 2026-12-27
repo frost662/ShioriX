@@ -14,6 +14,12 @@
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import { layoutChoice, layoutPatch, type LayoutChoice } from "#lib/components/media/manga/lib/autoLayout.ts";
   import { TAP_ZONE_LAYOUT_OPTIONS } from "#lib/components/media/manga/lib/tapZones.ts";
+  import { translateState } from "#lib/components/media/manga/lib/translatePage.svelte.ts";
+
+  const translateServices: { value: NonNullable<Settings["translateService"]>; label: string }[] = [
+    { value: "lingva", label: "Lingva" },
+    { value: "google", label: "Google" },
+  ];
 
   interface Props {
     fit:                  FitMode;
@@ -361,6 +367,24 @@
           onclick={() => updateSettings({ readerPageFilter: o.value })}>{t(o.label)}</button>
       {/each}
     </div>
+  </div>
+
+  <div class="msp-group">
+    <p class="msp-label">{t("reader.settings.translate")}</p>
+    <div class="msp-seg">
+      <button class="msp-seg-btn" class:on={!settingsState.settings.translateEnabled} aria-pressed={!settingsState.settings.translateEnabled}
+        onclick={() => updateSettings({ translateEnabled: false })}>{t("reader.settings.translateOff")}</button>
+      <button class="msp-seg-btn" class:on={!!settingsState.settings.translateEnabled} aria-pressed={!!settingsState.settings.translateEnabled}
+        onclick={() => updateSettings({ translateEnabled: true })}>{t("reader.settings.translateOn")}</button>
+    </div>
+    <p class="msp-label">{t("reader.settings.translateService")}</p>
+    <div class="msp-seg">
+      {#each translateServices as o}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.translateService ?? "lingva") === o.value} aria-pressed={(settingsState.settings.translateService ?? "lingva") === o.value}
+          onclick={() => updateSettings({ translateService: o.value })}>{o.label}</button>
+      {/each}
+    </div>
+    {#if translateState.error}<p class="msp-label">{translateState.error}</p>{/if}
   </div>
 
   <div class="msp-group">
