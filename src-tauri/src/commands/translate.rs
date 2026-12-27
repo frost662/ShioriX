@@ -174,7 +174,7 @@ mod imp {
                 y: top,
                 w: right - left,
                 h: bottom - top,
-                text: line.Text().map_err(msg)?.to_string(),
+                text: line.Text().map_err(msg)?.to_string_lossy(),
             });
         }
         Ok(OcrPage { width, height, lines })
