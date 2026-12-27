@@ -36,6 +36,9 @@ jobs:
       - name: Fetch the Tsunagu core
         run: bash android-app/scripts/fetch-tsunagu.sh
 
+      - name: Fetch llama.cpp
+        run: bash android-app/scripts/fetch-llama.sh
+
       # Signed with your own key when the two secrets exist, otherwise a test build.
       - name: Set up signing
         env:

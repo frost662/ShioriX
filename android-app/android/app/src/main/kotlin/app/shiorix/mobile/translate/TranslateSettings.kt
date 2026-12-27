@@ -10,6 +10,7 @@ import app.shiorix.mobile.core.SecurePrefs
 /** Where a page's text is translated. ML Kit runs on the phone; the other two need a network. */
 enum class TranslateService(val label: String, val detail: String) {
     MLKIT("ML Kit", "On this phone. Works offline once the language models are downloaded"),
+    AI("AI model", "On this phone, using a model you download in Settings. Works offline, slower than ML Kit"),
     GOOGLE_FREE("Google (no key)", "Google's web translator. No key or account needed. Needs internet; Google can block it without notice"),
     INDEX("Index-Translate", "Bilibili's translation model through its free public API. No account needed. Needs internet"),
     GOOGLE("Google", "Google Cloud Translation. Needs your API key and internet"),
@@ -49,6 +50,9 @@ object TranslatePrefs {
         private set
     var lingvaUrl by mutableStateOf(DEFAULT_LINGVA)
         private set
+    /** Which downloaded AI model to use when the service is AI. Loading it is done in the reader panel. */
+    var aiModelId by mutableStateOf<String?>(null)
+        private set
 
     /** Reads saved values once. Safe to call from any screen; later calls do nothing. */
     @Synchronized
@@ -65,6 +69,7 @@ object TranslatePrefs {
         target = p.getString("target", null) ?: "en"
         lingvaUrl = p.getString("lingva", null) ?: DEFAULT_LINGVA
         googleKey = secure?.getString("googleKey", null) ?: ""
+        aiModelId = p.getString("aiModel", null)
     }
 
     fun changeEnabled(value: Boolean) { enabled = value; prefs?.edit()?.putBoolean("enabled", value)?.apply() }
@@ -75,11 +80,12 @@ object TranslatePrefs {
         googleKey = value.trim()
         secure?.edit()?.putString("googleKey", googleKey)?.apply()
     }
+    fun changeAiModel(value: String?) { aiModelId = value; prefs?.edit()?.putString("aiModel", value)?.apply() }
     fun changeLingvaUrl(value: String) {
         lingvaUrl = value.trim().ifBlank { DEFAULT_LINGVA }
         prefs?.edit()?.putString("lingva", lingvaUrl)?.apply()
     }
 
     /** Everything that changes a translation's result, so cached pages are never shown for other settings. */
-    fun signature(): String = "$service|${script.tag}|$target|${lingvaUrl.hashCode()}|${googleKey.hashCode()}"
+    fun signature(): String = "$service|${script.tag}|$target|${lingvaUrl.hashCode()}|${googleKey.hashCode()}|$aiModelId"
 }

@@ -31,7 +31,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import app.shiorix.mobile.ai.AiEngine
+import app.shiorix.mobile.ai.AiModelStore
+import app.shiorix.mobile.ai.AiModels
+import app.shiorix.mobile.ai.AiState
 import app.shiorix.mobile.translate.TranslatePrefs
+import app.shiorix.mobile.ui.settings.ActionChip
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import app.shiorix.mobile.translate.TranslateService
 import app.shiorix.mobile.ui.components.ShioriChip
 import app.shiorix.mobile.ui.components.ShioriSectionLabel
@@ -152,6 +161,7 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                     if (TranslatePrefs.enabled) {
                         Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
                             Choices("Service", TranslateService.entries, TranslatePrefs.service, { it.label }) { TranslatePrefs.changeService(it) }
+                            if (TranslatePrefs.service == TranslateService.AI) AiModelControls()
                         }
                     }
                 }
@@ -159,6 +169,43 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
             }
         }
     }
+}
+
+/** Picks a downloaded AI model and loads or unloads it. Loaded models use memory, so this is the only place that loads one. */
+@Composable
+private fun AiModelControls() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val version by AiModelStore.version.collectAsState()
+    val engine by AiEngine.state.collectAsState()
+    val downloaded = remember(version) { AiModels.all.filter { AiModelStore.isDownloaded(context, it) } }
+    val selected = AiModels.find(TranslatePrefs.aiModelId)?.takeIf { it in downloaded }
+        ?: downloaded.firstOrNull { it.recommended }
+        ?: downloaded.firstOrNull()
+
+    Column(verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+        if (downloaded.isEmpty() || selected == null) {
+            Text("No AI model is downloaded yet. Download one in Settings, Translation.", style = ShioriText.meta, color = ShioriTheme.colors.textFaint)
+            return@Column
+        }
+        Choices("AI model", downloaded, selected, { it.title }) { TranslatePrefs.changeAiModel(it.id) }
+        val isLoaded = (engine as? AiState.Loaded)?.modelId == selected.id
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+            if (isLoaded) {
+                ActionChip("Unload") { scope.launch { AiEngine.unload() } }
+            } else {
+                ActionChip("Load", accent = true) { scope.launch { AiEngine.load(context, selected) } }
+            }
+            Text(aiStatus(engine), style = ShioriText.meta, color = ShioriTheme.colors.textFaint)
+        }
+    }
+}
+
+private fun aiStatus(state: AiState): String = when (state) {
+    AiState.Unloaded -> "Not loaded. It uses memory, so load it only while you read"
+    is AiState.Loading -> "Loading…"
+    is AiState.Loaded -> "Loaded and ready"
+    is AiState.Failed -> state.message
 }
 
 @Composable

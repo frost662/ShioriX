@@ -21,13 +21,21 @@ android {
         minSdk = 26
         targetSdk = 36
         // Android compares versionCode, so it's derived from the name and only ever grows.
-        versionName = "1.4.4"
+        versionName = "1.5.0"
         versionCode = versionName!!.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         resValue("string", "app_name", "ShioriX")
 
         // Must match the ABIs scripts/build-tsunagu.sh built, or Android picks one with no Go core.
         // -PsplitAbi builds one APK per ABI instead (what releases ship); AGP won't take both filters at once.
         if (!splitAbi) ndk { abiFilters += abis }
+    }
+
+    // On-device AI translation: llama.cpp (fetched by android-app/scripts/fetch-llama.sh) plus our JNI bridge.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
     }
 
     // Kept out of git; without it a release build stays unsigned.

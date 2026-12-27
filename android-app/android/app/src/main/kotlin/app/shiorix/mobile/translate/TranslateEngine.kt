@@ -22,6 +22,7 @@ import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import app.shiorix.mobile.ai.AiEngine
 import app.shiorix.mobile.backend.BackendPageImage
 import app.shiorix.mobile.ui.reader.ReaderImages
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -135,6 +136,36 @@ private class GoogleTranslator(private val client: OkHttpClient, private val key
 }
 
 /** Google's web translator. No key or account; Google can change or block it without notice. */
+/**
+ * Runs the AI model that is loaded in the reader panel. Texts are translated one at a time to keep memory low.
+ * A text the model gives nothing for is left as it was, so no overlay is drawn over it.
+ */
+private class AiTranslator : PageTextTranslator {
+    override suspend fun translate(texts: List<String>, source: String, target: String): List<String> {
+        if (AiEngine.loadedId == null) throw IOException("Load an AI model in the reader panel first")
+        val system = "You translate ${languageName(source)} text into ${languageName(target)}. Reply with only the translation."
+        return texts.map { text ->
+            val maxTokens = (text.length * 3).coerceIn(32, 512)
+            AiEngine.generate(system, text, maxTokens).ifBlank { text }
+        }
+    }
+
+    private fun languageName(code: String): String = when (code.lowercase()) {
+        "ja" -> "Japanese"
+        "zh", "zh-cn" -> "Chinese"
+        "ko" -> "Korean"
+        "en" -> "English"
+        "es" -> "Spanish"
+        "fr" -> "French"
+        "de" -> "German"
+        "pt" -> "Portuguese"
+        "ru" -> "Russian"
+        "vi" -> "Vietnamese"
+        "id" -> "Indonesian"
+        else -> code
+    }
+}
+
 private class GoogleFreeTranslator(private val client: OkHttpClient) : PageTextTranslator {
     override suspend fun translate(texts: List<String>, source: String, target: String): List<String> = coroutineScope {
         val slots = Semaphore(3)
@@ -315,6 +346,7 @@ object PageTranslator {
 
     private fun translator(): PageTextTranslator = when (TranslatePrefs.service) {
         TranslateService.MLKIT -> MlKitTranslator()
+        TranslateService.AI -> AiTranslator()
         TranslateService.GOOGLE_FREE -> GoogleFreeTranslator(network.appClient)
         TranslateService.INDEX -> IndexTranslator(network.appClient)
         TranslateService.GOOGLE -> GoogleTranslator(network.appClient, TranslatePrefs.googleKey)

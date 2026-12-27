@@ -55,3 +55,6 @@ src-tauri/resources/
 
 # Copied from node_modules by scripts/copy-bergamot.mjs
 /static/bergamot
+
+# llama.cpp for the Android AI translation, fetched by android-app/scripts/fetch-llama.sh
+android-app/android/llama.cpp/

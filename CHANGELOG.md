@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- Android: AI translation on this phone, using llama.cpp. Download CAT-Translate 1.4B (Japanese to English, MIT license) in several sizes from Settings, Translation. Load one from the reader panel and unload it when you're done. The model runs offline, but it is slower than ML Kit.
+- Android: Index-Translate and HyperCLOVAX models are not in this version yet. Their download links are needed first.
+- Windows: the translate button and settings are unchanged from 1.4.4.
+
 ## 1.4.4
 
 - Windows: scrolling the reader settings panel no longer reloads the pages. A page resolver was being recreated on every reader update.

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.shiorix.mobile.R
+import app.shiorix.mobile.ai.AiEngine
+import app.shiorix.mobile.ai.AiModelStore
+import app.shiorix.mobile.ai.AiModels
+import app.shiorix.mobile.ai.AiState
+import androidx.compose.runtime.collectAsState
 import app.shiorix.mobile.translate.MlKitModels
 import app.shiorix.mobile.translate.OcrScript
 import app.shiorix.mobile.translate.TranslatePrefs
@@ -78,6 +84,9 @@ internal fun TranslationPage(onBack: () -> Unit) {
                 GroupDivider()
                 SettingsRow("Translate into", icon = R.drawable.ph_text_aa_light, value = MlKitModels.name(target), chevron = true) { pickingLanguage = true }
             }
+        }
+        item {
+            AiModelsGroup()
         }
         item {
             SettingsGroup("Services", footer = "Choose the service in the reader panel, under Translation.") {
@@ -146,6 +155,59 @@ internal fun TranslationPage(onBack: () -> Unit) {
         )
     }
 }
+
+@Composable
+private fun AiModelsGroup() {
+    val context = LocalContext.current
+    val colors = ShioriTheme.colors
+    val scope = rememberCoroutineScope()
+    val version by AiModelStore.version.collectAsState()
+    val progress by AiModelStore.progress.collectAsState()
+    val errors by AiModelStore.errors.collectAsState()
+    val engine by AiEngine.state.collectAsState()
+    TranslatePrefs.init(context)
+
+    SettingsGroup(
+        "AI models",
+        footer = "Small language models that run on this phone. Each file is large and downloads once. Load one from the reader panel when you want to use it.",
+    ) {
+        AiModels.all.forEachIndexed { index, model ->
+            if (index > 0) GroupDivider()
+            val downloaded = remember(version, model.id) { AiModelStore.isDownloaded(context, model) }
+            val loaded = (engine as? AiState.Loaded)?.modelId == model.id
+            Column(Modifier.padding(ShioriSpacing.Sp3), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                Text(if (model.recommended) "${model.title} · recommended" else model.title, style = ShioriText.sub, color = colors.textSecondary)
+                Text("${model.languages} · ${sizeLabel(model.sizeBytes)} · ${model.license} license", style = ShioriText.meta, color = colors.textFaint)
+                val fraction = progress[model.id]
+                when {
+                    fraction != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Downloading ${(fraction * 100).toInt()}%", style = ShioriText.meta, color = colors.textMuted)
+                        ActionChip("Cancel") { AiModelStore.cancel(model) }
+                    }
+                    downloaded -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
+                        Text(if (loaded) "Loaded" else "On this phone", style = ShioriText.meta, color = colors.accentFg)
+                        Spacer(Modifier.weight(1f))
+                        if (TranslatePrefs.aiModelId != model.id) {
+                            ActionChip("Use", accent = true) { TranslatePrefs.changeAiModel(model.id) }
+                        }
+                        ActionChip("Delete", danger = true) {
+                            scope.launch {
+                                if (loaded) AiEngine.unload()
+                                if (TranslatePrefs.aiModelId == model.id) TranslatePrefs.changeAiModel(null)
+                                AiModelStore.delete(context, model)
+                            }
+                        }
+                    }
+                    else -> ActionChip("Download", accent = true) { AiModelStore.download(context, model) }
+                }
+                errors[model.id]?.let { Text(it, style = ShioriText.meta, color = Danger) }
+            }
+        }
+    }
+}
+
+private fun sizeLabel(bytes: Long): String =
+    if (bytes >= 1_000_000_000L) "%.2f GB".format(bytes / 1_000_000_000.0) else "%d MB".format(bytes / 1_000_000)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
