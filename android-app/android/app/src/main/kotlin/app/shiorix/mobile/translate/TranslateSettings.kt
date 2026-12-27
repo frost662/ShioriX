@@ -65,15 +65,15 @@ object TranslatePrefs {
         googleKey = secure?.getString("googleKey", null) ?: ""
     }
 
-    fun setEnabled(value: Boolean) { enabled = value; prefs?.edit()?.putBoolean("enabled", value)?.apply() }
-    fun setService(value: TranslateService) { service = value; prefs?.edit()?.putString("service", value.name)?.apply() }
-    fun setScript(value: OcrScript) { script = value; prefs?.edit()?.putString("script", value.name)?.apply() }
-    fun setTarget(value: String) { target = value; prefs?.edit()?.putString("target", value)?.apply() }
-    fun setGoogleKey(value: String) {
+    fun changeEnabled(value: Boolean) { enabled = value; prefs?.edit()?.putBoolean("enabled", value)?.apply() }
+    fun changeService(value: TranslateService) { service = value; prefs?.edit()?.putString("service", value.name)?.apply() }
+    fun changeScript(value: OcrScript) { script = value; prefs?.edit()?.putString("script", value.name)?.apply() }
+    fun changeTarget(value: String) { target = value; prefs?.edit()?.putString("target", value)?.apply() }
+    fun changeGoogleKey(value: String) {
         googleKey = value.trim()
         secure?.edit()?.putString("googleKey", googleKey)?.apply()
     }
-    fun setLingvaUrl(value: String) {
+    fun changeLingvaUrl(value: String) {
         lingvaUrl = value.trim().ifBlank { DEFAULT_LINGVA }
         prefs?.edit()?.putString("lingva", lingvaUrl)?.apply()
     }

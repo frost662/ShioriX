@@ -146,12 +146,12 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                     SettingsToggleRow(
                         "Translate text on pages",
                         TranslatePrefs.enabled,
-                        { TranslatePrefs.setEnabled(it) },
+                        { TranslatePrefs.changeEnabled(it) },
                         subtitle = "Writes the translation over the text in each page",
                     )
                     if (TranslatePrefs.enabled) {
                         Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
-                            Choices("Service", TranslateService.entries, TranslatePrefs.service, { it.label }) { TranslatePrefs.setService(it) }
+                            Choices("Service", TranslateService.entries, TranslatePrefs.service, { it.label }) { TranslatePrefs.changeService(it) }
                         }
                     }
                 }

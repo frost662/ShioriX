@@ -71,7 +71,7 @@ internal fun TranslationPage(onBack: () -> Unit) {
                 Column(Modifier.padding(ShioriSpacing.Sp3), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2), verticalArrangement = Arrangement.spacedBy(ShioriSpacing.Sp2)) {
                         OcrScript.entries.forEach { script ->
-                            ShioriChip(script.label, TranslatePrefs.script == script) { TranslatePrefs.setScript(script) }
+                            ShioriChip(script.label, TranslatePrefs.script == script) { TranslatePrefs.changeScript(script) }
                         }
                     }
                 }
@@ -114,7 +114,7 @@ internal fun TranslationPage(onBack: () -> Unit) {
                     Text("Paste an API key with the Cloud Translation API turned on. It's kept encrypted on this phone.", style = ShioriText.meta, color = colors.textFaint)
                     TextInput(
                         googleKey,
-                        { googleKey = it; TranslatePrefs.setGoogleKey(it) },
+                        { googleKey = it; TranslatePrefs.changeGoogleKey(it) },
                         "API key",
                         Modifier.fillMaxWidth(),
                         mono = true,
@@ -127,7 +127,7 @@ internal fun TranslationPage(onBack: () -> Unit) {
                     Text("A free Google Translate front end. Keep the default, or use the address of a Lingva server you trust.", style = ShioriText.meta, color = colors.textFaint)
                     TextInput(
                         lingva,
-                        { lingva = it; TranslatePrefs.setLingvaUrl(it) },
+                        { lingva = it; TranslatePrefs.changeLingvaUrl(it) },
                         TranslatePrefs.DEFAULT_LINGVA,
                         Modifier.fillMaxWidth(),
                         mono = true,
@@ -141,7 +141,7 @@ internal fun TranslationPage(onBack: () -> Unit) {
     if (pickingLanguage) {
         LanguagePickerSheet(
             selected = target,
-            onPick = { TranslatePrefs.setTarget(it); pickingLanguage = false },
+            onPick = { TranslatePrefs.changeTarget(it); pickingLanguage = false },
             onDismiss = { pickingLanguage = false },
         )
     }
