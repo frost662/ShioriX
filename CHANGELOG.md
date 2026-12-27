@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.2
+
+- Windows: translation no longer fails with "Failed to fetch". The page is now read through the app's own image loader, which also fixes the Google and Lingva errors.
+- Android and Windows: new Google (no key) service, which uses Google's web translator and needs no key or account.
+- Android and Windows: new Index-Translate service, Bilibili's translation model through its free public API. No account needed.
+- Google (key) and Lingva are still there.
+
 ## 1.4.1
 
 - Android: translated text in vertical Japanese bubbles is now drawn horizontally. Columns that belong to one bubble are joined and read in the right order, so the translation no longer wraps one letter per line.

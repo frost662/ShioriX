@@ -49,6 +49,8 @@ pub async fn translate_texts(req: TranslateRequest) -> Result<Vec<String>, Strin
     match req.service.as_str() {
         "google" => google(&client, &req).await,
         "lingva" => lingva(&client, &req).await,
+        "gtx" => gtx(&client, &req).await,
+        "index" => index(&client, &req).await,
         other => Err(format!("Unknown translation service: {other}")),
     }
 }
@@ -188,4 +190,58 @@ mod imp {
     pub fn read(_bytes: &[u8], _lang: &str) -> Result<OcrPage, String> {
         Err("Reading text in pages works on Windows only".into())
     }
+}
+
+/// Google's web translator: no key and no account. Google can change or block it without notice.
+async fn gtx(client: &tauri_plugin_http::reqwest::Client, req: &TranslateRequest) -> Result<Vec<String>, String> {
+    let mut out = Vec::with_capacity(req.texts.len());
+    for text in &req.texts {
+        let response = client
+            .get("https://translate.googleapis.com/translate_a/single")
+            .query(&[("client", "gtx"), ("sl", req.source.as_str()), ("tl", req.target.as_str()), ("dt", "t"), ("q", text.as_str())])
+            .send()
+            .await
+            .map_err(|e| format!("Google couldn't be reached: {e}"))?;
+        let status = response.status();
+        let body = response.text().await.map_err(|e| e.to_string())?;
+        if !status.is_success() {
+            return Err(format!("Google said {}", status.as_u16()));
+        }
+        let json: serde_json::Value = serde_json::from_str(&body).map_err(|_| "Google sent an unreadable reply".to_string())?;
+        let parts = json[0].as_array().ok_or("Google sent no translation")?;
+        out.push(parts.iter().filter_map(|p| p[0].as_str()).collect::<String>());
+    }
+    Ok(out)
+}
+
+/// Bilibili's Index-Translate, through its free public API (OpenAI-compatible chat format). No account is needed.
+async fn index(client: &tauri_plugin_http::reqwest::Client, req: &TranslateRequest) -> Result<Vec<String>, String> {
+    let mut out = Vec::with_capacity(req.texts.len());
+    for text in &req.texts {
+        let body = serde_json::json!({
+            "model": "Index-Translate-35B-A3B",
+            "temperature": 0,
+            "messages": [{
+                "role": "user",
+                "content": format!("Translate the following text from {} to {}. Reply with only the translation.\n\n{}", req.source, req.target, text),
+            }],
+        });
+        let response = client
+            .post("https://index-translate.bilibili.com/v1/chat/completions")
+            .header("Authorization", "Bearer shiorix")
+            .header("Content-Type", "application/json")
+            .body(body.to_string())
+            .send()
+            .await
+            .map_err(|e| format!("Index-Translate couldn't be reached: {e}"))?;
+        let status = response.status();
+        let text_body = response.text().await.map_err(|e| e.to_string())?;
+        if !status.is_success() {
+            return Err(format!("Index-Translate said {}", status.as_u16()));
+        }
+        let json: serde_json::Value = serde_json::from_str(&text_body).map_err(|_| "Index-Translate sent an unreadable reply".to_string())?;
+        let content = json["choices"][0]["message"]["content"].as_str().ok_or("Index-Translate sent no translation")?;
+        out.push(content.trim().to_string());
+    }
+    Ok(out)
 }

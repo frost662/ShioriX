@@ -37,6 +37,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -130,6 +131,63 @@ private class GoogleTranslator(private val client: OkHttpClient, private val key
             val translations = JSONObject(text).getJSONObject("data").getJSONArray("translations")
             List(translations.length()) { translations.getJSONObject(it).getString("translatedText") }
         }
+    }
+}
+
+/** Google's web translator. No key or account; Google can change or block it without notice. */
+private class GoogleFreeTranslator(private val client: OkHttpClient) : PageTextTranslator {
+    override suspend fun translate(texts: List<String>, source: String, target: String): List<String> = coroutineScope {
+        val slots = Semaphore(3)
+        texts.map { text ->
+            async(Dispatchers.IO) {
+                slots.withPermit {
+                    val url = "https://translate.googleapis.com/translate_a/single".toHttpUrl().newBuilder()
+                        .addQueryParameter("client", "gtx")
+                        .addQueryParameter("sl", source)
+                        .addQueryParameter("tl", target)
+                        .addQueryParameter("dt", "t")
+                        .addQueryParameter("q", text)
+                        .build()
+                    client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                        val body = response.body.string()
+                        if (!response.isSuccessful) throw IOException("Google said ${response.code}")
+                        val parts = JSONArray(body).getJSONArray(0)
+                        buildString { for (i in 0 until parts.length()) append(parts.getJSONArray(i).optString(0)) }
+                    }
+                }
+            }
+        }.awaitAll()
+    }
+}
+
+/** Bilibili's Index-Translate through its free public API (OpenAI-compatible chat format). No account needed. */
+private class IndexTranslator(private val client: OkHttpClient) : PageTextTranslator {
+    override suspend fun translate(texts: List<String>, source: String, target: String): List<String> = coroutineScope {
+        val slots = Semaphore(2)
+        texts.map { text ->
+            async(Dispatchers.IO) {
+                slots.withPermit {
+                    val message = JSONObject()
+                        .put("role", "user")
+                        .put("content", "Translate the following text from $source to $target. Reply with only the translation.\n\n$text")
+                    val body = JSONObject()
+                        .put("model", "Index-Translate-35B-A3B")
+                        .put("temperature", 0)
+                        .put("messages", JSONArray().put(message))
+                        .toString()
+                    val request = Request.Builder()
+                        .url("https://index-translate.bilibili.com/v1/chat/completions")
+                        .header("Authorization", "Bearer shiorix")
+                        .post(body.toRequestBody("application/json".toMediaType()))
+                        .build()
+                    client.newCall(request).execute().use { response ->
+                        val raw = response.body.string()
+                        if (!response.isSuccessful) throw IOException("Index-Translate said ${response.code}")
+                        JSONObject(raw).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
+                    }
+                }
+            }
+        }.awaitAll()
     }
 }
 
@@ -257,6 +315,8 @@ object PageTranslator {
 
     private fun translator(): PageTextTranslator = when (TranslatePrefs.service) {
         TranslateService.MLKIT -> MlKitTranslator()
+        TranslateService.GOOGLE_FREE -> GoogleFreeTranslator(network.appClient)
+        TranslateService.INDEX -> IndexTranslator(network.appClient)
         TranslateService.GOOGLE -> GoogleTranslator(network.appClient, TranslatePrefs.googleKey)
         TranslateService.LINGVA -> LingvaTranslator(network.appClient, TranslatePrefs.lingvaUrl)
     }

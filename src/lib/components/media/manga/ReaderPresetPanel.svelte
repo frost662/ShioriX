@@ -17,8 +17,10 @@
   import { translateState } from "#lib/components/media/manga/lib/translatePage.svelte.ts";
 
   const translateServices: { value: NonNullable<Settings["translateService"]>; label: string }[] = [
+    { value: "gtx", label: "Google (no key)" },
+    { value: "index", label: "Index-Translate" },
     { value: "lingva", label: "Lingva" },
-    { value: "google", label: "Google" },
+    { value: "google", label: "Google (key)" },
   ];
 
   interface Props {

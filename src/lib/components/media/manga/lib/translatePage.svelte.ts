@@ -1,3 +1,4 @@
+import { getBlobUrl } from "#lib/core/cache/imageCache.ts";
 // Translated copies of manga pages. A page is read (Windows OCR), translated, and its text is drawn over the
 // original on a canvas. The copy is then used as the page's image, so zoom, page turns and layouts work unchanged.
 
@@ -22,17 +23,18 @@ const cache = new Map<string, Promise<string>>();
 
 /** Like resolveUrl, but returns the translated copy when translation is on. Any failure falls back to the original page. */
 export async function resolvePageUrl(url: string, useBlob: boolean, priority = 0): Promise<string> {
-  const original = await resolveUrl(url, useBlob, priority);
   const s = settingsState.settings;
-  if (!s.translateEnabled) return original;
+  if (!s.translateEnabled) return resolveUrl(url, useBlob, priority);
   try {
-    const translated = await translatedPage(original, s);
+    // Read the page through the app's own image loader. A plain fetch of the page address is blocked by the webview ("Failed to fetch").
+    const source = await getBlobUrl(url, priority);
+    const translated = await translatedPage(source, s);
     translateState.error = "";
     return translated;
   } catch (e) {
     translateState.error = typeof e === "string" ? e : e instanceof Error ? e.message : "Translation failed";
     console.warn("[translate]", e);
-    return original;
+    return resolveUrl(url, useBlob, priority);
   }
 }
 
@@ -58,9 +60,7 @@ function translatedPage(src: string, s: Settings): Promise<string> {
 }
 
 async function translatePage(src: string, s: Settings): Promise<string> {
-  const response = await fetch(src);
-  if (!response.ok) throw new Error(`The page couldn't be loaded (${response.status})`);
-  const blob = await response.blob();
+  const blob = await (await fetch(src)).blob();
 
   const source = s.translateSource ?? "ja";
   const page = await invoke<OcrPage>("ocr_page", { dataB64: await toBase64(blob), lang: OCR_LANGUAGE[source] });

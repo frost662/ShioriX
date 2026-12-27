@@ -386,7 +386,7 @@
       "translateTarget": "Translate into",
       "translateTargetDesc": "The language the text is translated into",
       "translateServiceLabel": "Service",
-      "translateServiceDesc": "Google needs an API key. Lingva needs no key",
+      "translateServiceDesc": "Google (no key) and Index-Translate need no account. Google (key) needs a Cloud Translation key. Lingva needs a working Lingva server",
       "translateGoogleKey": "Google API key",
       "translateGoogleKeyDesc": "Cloud Translation API must be enabled for this key",
       "translateLingvaUrl": "Lingva address",

@@ -243,7 +243,7 @@ export interface Settings {
 	readerPageFilter?: 'none' | 'grayscale' | 'invert'
 	/** Translate the text on manga pages. Off unless turned on in the reader panel. */
 	translateEnabled?: boolean
-	translateService?: 'google' | 'lingva'
+	translateService?: 'google' | 'lingva' | 'gtx' | 'index'
 	translateSource?: 'ja' | 'zh' | 'ko' | 'en'
 	translateTarget?: string
 	translateGoogleKey?: string

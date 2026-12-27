@@ -10,6 +10,8 @@ import app.shiorix.mobile.core.SecurePrefs
 /** Where a page's text is translated. ML Kit runs on the phone; the other two need a network. */
 enum class TranslateService(val label: String, val detail: String) {
     MLKIT("ML Kit", "On this phone. Works offline once the language models are downloaded"),
+    GOOGLE_FREE("Google (no key)", "Google's web translator. No key or account needed. Needs internet; Google can block it without notice"),
+    INDEX("Index-Translate", "Bilibili's translation model through its free public API. No account needed. Needs internet"),
     GOOGLE("Google", "Google Cloud Translation. Needs your API key and internet"),
     LINGVA("Lingva", "A Google Translate front end. Needs internet and a Lingva server"),
 }

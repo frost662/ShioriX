@@ -1708,7 +1708,7 @@
 			"translateTarget": "翻译为",
 			"translateTargetDesc": "译文所用的语言",
 			"translateServiceLabel": "翻译服务",
-			"translateServiceDesc": "Google 需要 API 密钥，Lingva 不需要",
+			"translateServiceDesc": "Google（无需密钥）和 Index-Translate 无需账号。Google（密钥）需要 Cloud Translation 密钥。Lingva 需要可用的 Lingva 服务器",
 			"translateGoogleKey": "Google API 密钥",
 			"translateGoogleKeyDesc": "此密钥需启用 Cloud Translation API",
 			"translateLingvaUrl": "Lingva 地址",
