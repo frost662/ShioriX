@@ -1245,6 +1245,21 @@
     "volume": "Volume"
   },
   "reader": {
+    "translate": {
+      "title": "Translate text",
+      "enable": "Translate this page",
+      "enableHint": "Draws the translation over each page",
+      "service": "Service",
+      "reading": "Reading",
+      "translateTo": "Translate to",
+      "googleKey": "Google Cloud key",
+      "lingvaUrl": "Lingva address",
+      "svcBergamotDesc": "Mozilla's offline engine on this PC. Models download once per language",
+      "svcGtxDesc": "Google's web translator. No key or account",
+      "svcIndexDesc": "Bilibili's Index-Translate. No account needed",
+      "svcLingvaDesc": "Google through a Lingva server you choose",
+      "svcGoogleDesc": "Google Cloud Translation with your own key"
+    },
     "pageMenu": {
       "save": "Save page",
       "saved": "Page saved",

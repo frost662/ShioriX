@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.4
+
+- Windows: scrolling the reader settings panel no longer reloads the pages. A page resolver was being recreated on every reader update.
+- Windows: a translate icon in the reader's top bar opens the translation settings: on or off, the service, the reading and target languages, and the key or Lingva address. The layout is redone.
+
 ## 1.4.3
 
 - Windows: Mozilla's Bergamot is available as a translation service. It translates on this PC without internet. Each language is downloaded once from Mozilla's model registry and checked against its SHA-256 before use.

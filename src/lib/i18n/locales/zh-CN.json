@@ -1689,6 +1689,21 @@
 			"upscaleDesc": "在 Linux 上已知会渲染异常。"
 		},
 		"reader": {
+			"translate": {
+				"title": "翻译文字",
+				"enable": "翻译本页",
+				"enableHint": "在每一页上绘制译文",
+				"service": "翻译服务",
+				"reading": "原文语言",
+				"translateTo": "翻译为",
+				"googleKey": "Google Cloud 密钥",
+				"lingvaUrl": "Lingva 地址",
+				"svcBergamotDesc": "Mozilla 的离线引擎，在本机运行。每种语言只需下载一次模型",
+				"svcGtxDesc": "Google 网页翻译，无需密钥或账号",
+				"svcIndexDesc": "哔哩哔哩的 Index-Translate，无需账号",
+				"svcLingvaDesc": "通过你选择的 Lingva 服务器访问 Google",
+				"svcGoogleDesc": "使用你自己的密钥调用 Google Cloud 翻译"
+			},
 			"autoMarkRead": "自动标记已读",
 			"autoMarkReadAria": "章节翻过自动标为已读",
 			"autoMarkReadDesc": "到达最后一页时自动标记章节为已读",

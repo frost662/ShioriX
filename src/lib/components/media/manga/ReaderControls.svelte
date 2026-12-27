@@ -12,6 +12,9 @@
   import { fly }               from "svelte/transition";
   import { cubicOut, cubicIn } from "svelte/easing";
   import { onDestroy }         from "svelte";
+  import { Translate }         from "phosphor-svelte";
+  import { settingsState }     from "#lib/state/settings.svelte.ts";
+  import ReaderTranslatePopover from "#lib/components/media/manga/ReaderTranslatePopover.svelte";
   import type { Chapter }      from "#lib/types/index.ts";
   import type { Snippet }      from "svelte";
   import type { ReaderSettings } from "#lib/types/settings.ts";
@@ -94,6 +97,7 @@
   function closeAllPopovers() {
     readerState.actionsOpen       = false;
     readerState.zoomOpen          = false;
+    readerState.translateOpen     = false;
     readerState.dlOpen            = false;
     readerState.bmOpen            = false;
     readerState.chapterPickerOpen = false;
@@ -342,6 +346,19 @@
 
     <div class="bar-divider"></div>
 
+    <div class="translate-wrap">
+      <button class="icon-btn" class:active={!!settingsState.settings.translateEnabled}
+        onclick={() => { readerState.translateOpen = !readerState.translateOpen; readerState.actionsOpen = false; readerState.zoomOpen = false; }}
+        title={t("reader.translate.title")} aria-label={t("reader.translate.title")} aria-expanded={readerState.translateOpen}>
+        <Translate size={14} weight={settingsState.settings.translateEnabled ? "fill" : "regular"} />
+      </button>
+      {#if readerState.translateOpen}
+        <ReaderTranslatePopover onClose={() => { readerState.translateOpen = false; }} />
+      {/if}
+    </div>
+
+    <div class="bar-divider"></div>
+
     <button class="icon-btn settings-btn" class:active={perMangaEnabled}
       onclick={() => { readerState.presetOpen = true; closeAllPopovers(); }}
       title={t("reader.controls.readerSettings")} aria-label={t("reader.controls.readerSettings")}>
@@ -527,6 +544,7 @@
     overflow: visible;
   }
 
+  .translate-wrap { position: relative; display: flex; }
   .bar-divider {
     flex-shrink: 0;
     background: var(--border-dim);

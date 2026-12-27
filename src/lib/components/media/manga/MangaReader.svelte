@@ -37,6 +37,8 @@
   import ReaderPresetPanel                                   from "#lib/components/media/manga/ReaderPresetPanel.svelte";
 
   const useBlob = false;
+  // Defined once: a new function each render makes PageView reload its pages whenever the reader re-renders.
+  const resolveReaderUrl = (url: string, priority = 0) => resolvePageUrl(url, useBlob, priority);
 
   const effectiveReaderSettings = $derived.by(() => {
     const mangaId  = readerState.activeManga?.id;
@@ -792,7 +794,7 @@
     {barPosition}
     onGetZoom={() => zoom}
     onSetZoom={setReaderZoom}
-    resolveUrl={(url, priority) => resolvePageUrl(url, useBlob, priority)}
+    resolveUrl={resolveReaderUrl}
     onTap={handleTap}
     onWheel={handleWheel}
     onToggleUi={toggleUiVisibility}
