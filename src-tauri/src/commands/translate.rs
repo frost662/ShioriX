@@ -119,7 +119,7 @@ mod imp {
     use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
     fn msg(e: windows::core::Error) -> String {
-        e.message().to_string()
+        e.to_string()
     }
 
     pub fn read(bytes: &[u8], lang: &str) -> Result<OcrPage, String> {
