@@ -39,6 +39,13 @@ jobs:
       - name: Fetch llama.cpp
         run: bash android-app/scripts/fetch-llama.sh
 
+      # The native AI build needs the exact CMake version the Gradle file names; the runner doesn't have it.
+      - name: Install CMake and Ninja for the native build
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cmake-venv"
+          "$RUNNER_TEMP/cmake-venv/bin/pip" install -q cmake==3.31.6 ninja
+          echo "$RUNNER_TEMP/cmake-venv/bin" >> "$GITHUB_PATH"
+
       # Signed with your own key when the two secrets exist, otherwise a test build.
       - name: Set up signing
         env:
