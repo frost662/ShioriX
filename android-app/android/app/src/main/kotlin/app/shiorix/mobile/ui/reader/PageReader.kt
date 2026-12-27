@@ -68,6 +68,10 @@ import app.shiorix.mobile.ui.theme.ShioriRadius
 import app.shiorix.mobile.ui.theme.ShioriSpacing
 import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
+import app.shiorix.mobile.translate.TranslationOverlay
+import app.shiorix.mobile.translate.TranslationState
+import app.shiorix.mobile.translate.TranslationStatus
+import app.shiorix.mobile.translate.rememberPageTranslation
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
@@ -470,6 +474,7 @@ private fun PageImage(page: BackendPageImage, fit: Boolean, modifier: Modifier) 
     val request = remember(page.imageUrl, attempt) {
         ImageRequest.Builder(context).data(page).setParameter("attempt", attempt, memoryCacheKey = null).build()
     }
+    val translation = rememberPageTranslation(page, loaded = state is AsyncImagePainter.State.Success)
     Box(modifier, contentAlignment = Alignment.Center) {
         AsyncImage(
             model = request,
@@ -480,6 +485,8 @@ private fun PageImage(page: BackendPageImage, fit: Boolean, modifier: Modifier) 
             onState = { state = it },
             modifier = if (fit) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         )
+        (translation as? TranslationState.Ready)?.let { TranslationOverlay(it.page, fit) }
+        TranslationStatus(translation)
         val placeholder = if (fit) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(520.dp)
         when (val s = state) {
             is AsyncImagePainter.State.Success -> Unit

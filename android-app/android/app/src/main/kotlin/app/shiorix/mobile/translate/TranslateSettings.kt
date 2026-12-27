@@ -1,0 +1,83 @@
+package app.shiorix.mobile.translate
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.shiorix.mobile.core.SecurePrefs
+
+/** Where a page's text is translated. ML Kit runs on the phone; the other two need a network. */
+enum class TranslateService(val label: String, val detail: String) {
+    MLKIT("ML Kit", "On this phone. Works offline once the language models are downloaded"),
+    GOOGLE("Google", "Google Cloud Translation. Needs your API key and internet"),
+    LINGVA("Lingva", "A Google Translate front end. Needs internet and a Lingva server"),
+}
+
+/** The language of the text on the page; it decides which OCR model reads it. */
+enum class OcrScript(val label: String, val tag: String) {
+    JAPANESE("Japanese", "ja"),
+    CHINESE("Chinese", "zh"),
+    KOREAN("Korean", "ko"),
+    LATIN("English & Latin", "en"),
+}
+
+/**
+ * Translation settings. Service and on/off are changed from the reader panel; the rest is in Settings.
+ * The Google key is kept in encrypted storage, the rest in ordinary preferences.
+ */
+object TranslatePrefs {
+    private const val FILE = "shiorix_translate_prefs"
+    private const val SECURE = "shiorix_translate_secure"
+    const val DEFAULT_LINGVA = "https://lingva.ml"
+
+    private var prefs: SharedPreferences? = null
+    private var secure: SharedPreferences? = null
+    private var loaded = false
+
+    var enabled by mutableStateOf(false)
+        private set
+    var service by mutableStateOf(TranslateService.MLKIT)
+        private set
+    var script by mutableStateOf(OcrScript.JAPANESE)
+        private set
+    var target by mutableStateOf("en")
+        private set
+    var googleKey by mutableStateOf("")
+        private set
+    var lingvaUrl by mutableStateOf(DEFAULT_LINGVA)
+        private set
+
+    /** Reads saved values once. Safe to call from any screen; later calls do nothing. */
+    @Synchronized
+    fun init(context: Context) {
+        if (loaded) return
+        loaded = true
+        val app = context.applicationContext
+        val p = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        prefs = p
+        secure = SecurePrefs.open(app, SECURE)
+        enabled = p.getBoolean("enabled", false)
+        service = p.getString("service", null)?.let { name -> TranslateService.entries.firstOrNull { it.name == name } } ?: TranslateService.MLKIT
+        script = p.getString("script", null)?.let { name -> OcrScript.entries.firstOrNull { it.name == name } } ?: OcrScript.JAPANESE
+        target = p.getString("target", null) ?: "en"
+        lingvaUrl = p.getString("lingva", null) ?: DEFAULT_LINGVA
+        googleKey = secure?.getString("googleKey", null) ?: ""
+    }
+
+    fun setEnabled(value: Boolean) { enabled = value; prefs?.edit()?.putBoolean("enabled", value)?.apply() }
+    fun setService(value: TranslateService) { service = value; prefs?.edit()?.putString("service", value.name)?.apply() }
+    fun setScript(value: OcrScript) { script = value; prefs?.edit()?.putString("script", value.name)?.apply() }
+    fun setTarget(value: String) { target = value; prefs?.edit()?.putString("target", value)?.apply() }
+    fun setGoogleKey(value: String) {
+        googleKey = value.trim()
+        secure?.edit()?.putString("googleKey", googleKey)?.apply()
+    }
+    fun setLingvaUrl(value: String) {
+        lingvaUrl = value.trim().ifBlank { DEFAULT_LINGVA }
+        prefs?.edit()?.putString("lingva", lingvaUrl)?.apply()
+    }
+
+    /** Everything that changes a translation's result, so cached pages are never shown for other settings. */
+    fun signature(): String = "$service|${script.tag}|$target|${lingvaUrl.hashCode()}|${googleKey.hashCode()}"
+}

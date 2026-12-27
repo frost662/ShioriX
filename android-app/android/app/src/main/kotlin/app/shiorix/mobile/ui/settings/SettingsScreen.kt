@@ -3,6 +3,7 @@ package app.shiorix.mobile.ui.settings
 import androidx.compose.runtime.mutableIntStateOf
 import app.shiorix.mobile.backend.MediaContentType
 import app.shiorix.mobile.library.Libraries
+import app.shiorix.mobile.translate.TranslatePrefs
 import app.shiorix.mobile.library.FolderEntity
 import app.shiorix.mobile.library.FolderSections
 import app.shiorix.mobile.ui.library.LibraryPrefs
@@ -99,6 +100,7 @@ private sealed interface Page {
     data object Appearance : Page
     data class ThemeEditor(val id: String?) : Page
     data object Library : Page
+    data object Translation : Page
     data object Content : Page
     data object Trackers : Page
     data object Server : Page
@@ -121,6 +123,7 @@ fun SettingsScreen(onOpenExtensions: () -> Unit = {}) {
             Page.Appearance -> AppearancePage(onBack = toRoot, onEditTheme = { page = Page.ThemeEditor(it) })
             is Page.ThemeEditor -> ThemeEditorPage(p.id, onBack = { page = Page.Appearance })
             Page.Library -> LibraryPage(onBack = toRoot)
+            Page.Translation -> TranslationPage(onBack = toRoot)
             Page.Content -> ContentFilterPage(onBack = toRoot)
             Page.Trackers -> TrackersPage(onBack = toRoot)
             Page.Server -> ServerPage(onBack = toRoot)
@@ -148,6 +151,7 @@ private fun SettingsRoot(onOpen: (Page) -> Unit, onOpenExtensions: () -> Unit) {
     var usedBytes by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(Unit) {
+            TranslatePrefs.init(context)
             ContentFilterController.init(context)
             // A library database that won't open must not take Settings, where it can be restored, down with it.
             runCatching { ruleCount = filterDao.getAll().size }.onFailure { Log.w(TAG, "reading filter rules", it) }
@@ -165,6 +169,8 @@ private fun SettingsRoot(onOpen: (Page) -> Unit, onOpenExtensions: () -> Unit) {
                     SettingsRow("Appearance", icon = R.drawable.ph_paint_brush_light, value = ThemeController.nameFor(ThemeController.selectedId), chevron = true) { onOpen(Page.Appearance) }
                     GroupDivider()
                     SettingsRow("Library", icon = R.drawable.ph_folder_simple_light, chevron = true) { onOpen(Page.Library) }
+                    GroupDivider()
+                    SettingsRow("Translation", icon = R.drawable.ph_text_aa_light, value = TranslatePrefs.service.label, chevron = true) { onOpen(Page.Translation) }
                     GroupDivider()
                     SettingsRow(
                         "Content filter",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- Android: translate the text on manga and manhwa pages. The text is read on the phone, then written over the page in the language you choose.
+- Reading languages: Japanese, Chinese, Korean, and English or Latin letters.
+- Services: ML Kit (on this phone, works offline after a one-time model download per language), Google Cloud Translation (your API key), or Lingva (a free Google front end, with a server address you can change).
+- Reader panel, Translation: turn it on or off and pick the service. Settings, Translation: the reading language, the language to translate into, the Google key, the Lingva address, and the ML Kit downloads.
+
 ## 1.3.0
 
 - Android: the source list in Discover's Browse button shows each source's icon beside its name. Icons come from the repository the extension was installed from.

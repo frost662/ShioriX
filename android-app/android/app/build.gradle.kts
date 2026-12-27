@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Android compares versionCode, so it's derived from the name and only ever grows.
-        versionName = "1.3.0"
+        versionName = "1.4.0"
         versionCode = versionName!!.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         resValue("string", "app_name", "ShioriX")
 
@@ -109,6 +109,13 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // On-device text recognition for manga and manhwa pages, and ML Kit's offline translation.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+    implementation("com.google.mlkit:translate:17.0.3")
 
     // Runtime classes a Mihon/Tachiyomi-format extension's classloader resolves against
     // (vendored from Mihon's source-api under app/src/.../eu/kanade/tachiyomi/...).

@@ -27,9 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import app.shiorix.mobile.translate.TranslatePrefs
+import app.shiorix.mobile.translate.TranslateService
 import app.shiorix.mobile.ui.components.ShioriChip
 import app.shiorix.mobile.ui.components.ShioriSectionLabel
 import app.shiorix.mobile.ui.components.pressable
@@ -94,6 +97,7 @@ internal fun ReaderWindowPrefs() {
 @Composable
 internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> Unit) {
     val colors = ShioriTheme.colors
+    TranslatePrefs.init(LocalContext.current)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.bgSurface) {
         SheetColumn("Reader") {
@@ -136,6 +140,22 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                     SettingsToggleRow("Keep screen on", ReaderPrefs.keepScreenOn, { ReaderPrefs.updateKeepScreenOn(it) })
                     SettingsToggleRow("Always show page number", ReaderPrefs.showPageNumber, { ReaderPrefs.updateShowPageNumber(it) })
                 }
+
+                ShioriSectionLabel("Translation")
+                Group {
+                    SettingsToggleRow(
+                        "Translate text on pages",
+                        TranslatePrefs.enabled,
+                        { TranslatePrefs.setEnabled(it) },
+                        subtitle = "Writes the translation over the text in each page",
+                    )
+                    if (TranslatePrefs.enabled) {
+                        Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
+                            Choices("Service", TranslateService.entries, TranslatePrefs.service, { it.label }) { TranslatePrefs.setService(it) }
+                        }
+                    }
+                }
+                Text("Language, API keys and models are in Settings, Translation", style = ShioriText.meta, color = colors.textFaint)
             }
         }
     }
