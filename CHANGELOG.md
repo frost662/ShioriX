@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.6
+
+- Android: Zhiyi IME Translator 0.5B added for AI translation (9 languages, Apache-2.0), with two builds: Q4_K_M and Q4_K_M-pos.
+- Android: AI translation reuses the part of the prompt that repeats between text boxes (the system prompt and chat template), so each box only processes its own text. Models that can't drop part of their cache start from empty, as before.
+
 ## 1.5.5
 
 - Android: PLaMo 3 Translate 0.8B added for AI translation (52 languages, PLaMo Community License), in four sizes from 410 MB to 573 MB.

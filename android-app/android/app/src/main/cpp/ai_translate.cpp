@@ -15,6 +15,8 @@ namespace {
 struct Engine {
     llama_model *model = nullptr;
     llama_context *ctx = nullptr;
+    // Tokens currently held in the context's memory, in order. Kept so the next call can reuse the matching prefix.
+    std::vector<llama_token> cached;
 };
 
 void log_callback(enum ggml_log_level level, const char *text, void *) {
@@ -138,14 +140,32 @@ Java_app_shiorix_mobile_ai_LlamaNative_nativeGenerate(JNIEnv *env, jobject, jlon
         return env->NewStringUTF("");
     }
 
-    llama_memory_clear(llama_get_memory(engine->ctx), true);
+    auto mem = llama_get_memory(engine->ctx);
+
+    // Keep the part of the cache that matches this prompt. The system prompt and chat template repeat on every
+    // call, so only the new text has to be processed. Some models (recurrent ones) can't drop part of the cache;
+    // for those, or when nothing matches, start again from empty.
+    size_t reuse = 0;
+    const size_t limit = std::min(tokens.size(), engine->cached.size());
+    while (reuse < limit && tokens[reuse] == engine->cached[reuse]) reuse++;
+    if (reuse >= tokens.size()) reuse = tokens.size() - 1; // always process at least one token, to get logits
+    if (reuse == 0 || !llama_memory_seq_rm(mem, 0, (llama_pos) reuse, -1)) {
+        llama_memory_clear(mem, true);
+        reuse = 0;
+    }
+    engine->cached.assign(tokens.begin(), tokens.begin() + reuse);
 
     // Prompt in chunks no bigger than the batch size.
     const int chunk = 512;
-    for (size_t pos = 0; pos < tokens.size(); pos += chunk) {
+    for (size_t pos = reuse; pos < tokens.size(); pos += chunk) {
         const int n = (int) std::min<size_t>(chunk, tokens.size() - pos);
         llama_batch batch = llama_batch_get_one(tokens.data() + pos, n);
-        if (llama_decode(engine->ctx, batch) != 0) return env->NewStringUTF("");
+        if (llama_decode(engine->ctx, batch) != 0) {
+            engine->cached.clear();
+            llama_memory_clear(mem, true);
+            return env->NewStringUTF("");
+        }
+        engine->cached.insert(engine->cached.end(), tokens.begin() + pos, tokens.begin() + pos + n);
     }
 
     llama_sampler *sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
@@ -167,7 +187,12 @@ Java_app_shiorix_mobile_ai_LlamaNative_nativeGenerate(JNIEnv *env, jobject, jlon
         }
 
         llama_batch next = llama_batch_get_one(const_cast<llama_token *>(&id), 1);
-        if (llama_decode(engine->ctx, next) != 0) break;
+        if (llama_decode(engine->ctx, next) != 0) {
+            engine->cached.clear();
+            llama_memory_clear(mem, true);
+            break;
+        }
+        engine->cached.push_back(id);
     }
     llama_sampler_free(sampler);
 

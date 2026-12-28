@@ -153,7 +153,23 @@ object AiModels {
         ),
     )
 
-    val families: List<AiFamily> = listOf(cat, index, hyperclovax, plamo, cat08, lfm2Enjp)
+    // Zhiyi's file "zhiyi-mt-v5-1226-Q4_K_M-pos.gguf" is a second build next to the plain Q4_K_M one.
+    private val zhiyi = family(
+        id = "zhiyi",
+        title = "Zhiyi IME Translator 0.5B",
+        languages = "9 languages",
+        license = "Apache-2.0",
+        repo = "https://huggingface.co/zhiyi-ime/zhiyi-ime-translator-0.5B/resolve/main/",
+        prefix = "zhiyi-mt-v5-1226",
+        separator = "-",
+        recommended = "Q4_K_M",
+        quants = listOf(
+            "Q4_K_M" to 322_000_000L,
+            "Q4_K_M-pos" to 332_000_000L,
+        ),
+    )
+
+    val families: List<AiFamily> = listOf(cat, index, hyperclovax, plamo, cat08, lfm2Enjp, zhiyi)
 
     val all: List<AiModel> = families.flatMap { it.models }
 
