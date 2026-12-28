@@ -67,11 +67,12 @@ internal fun TranslationPage(onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
 
-    val source = TranslatePrefs.script.tag
+    // Auto-detect may read any of these, so each one's translation model is listed.
+    val sources = if (TranslatePrefs.script == OcrScript.AUTO) listOf("ja", "ko", "en") else listOf(TranslatePrefs.script.tag)
     val target = TranslatePrefs.target
-    val languages = listOf(source, target).distinct()
+    val languages = (sources + target).distinct()
 
-    LaunchedEffect(source, target, reload) {
+    LaunchedEffect(sources, target, reload) {
         downloaded = languages.associateWith { tag -> runCatching { MlKitModels.isDownloaded(tag) }.getOrDefault(false) }
     }
 

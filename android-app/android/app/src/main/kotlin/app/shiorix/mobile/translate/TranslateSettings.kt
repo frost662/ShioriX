@@ -19,6 +19,7 @@ enum class TranslateService(val label: String, val detail: String) {
 
 /** The language of the text on the page; it decides which OCR model reads it. */
 enum class OcrScript(val label: String, val tag: String) {
+    AUTO("Auto-detect", "auto"),
     JAPANESE("Japanese", "ja"),
     CHINESE("Chinese", "zh"),
     KOREAN("Korean", "ko"),
@@ -42,7 +43,7 @@ object TranslatePrefs {
         private set
     var service by mutableStateOf(TranslateService.MLKIT)
         private set
-    var script by mutableStateOf(OcrScript.JAPANESE)
+    var script by mutableStateOf(OcrScript.AUTO)
         private set
     var target by mutableStateOf("en")
         private set
@@ -65,7 +66,7 @@ object TranslatePrefs {
         secure = SecurePrefs.open(app, SECURE)
         enabled = p.getBoolean("enabled", false)
         service = p.getString("service", null)?.let { name -> TranslateService.entries.firstOrNull { it.name == name } } ?: TranslateService.MLKIT
-        script = p.getString("script", null)?.let { name -> OcrScript.entries.firstOrNull { it.name == name } } ?: OcrScript.JAPANESE
+        script = p.getString("script", null)?.let { name -> OcrScript.entries.firstOrNull { it.name == name } } ?: OcrScript.AUTO
         target = p.getString("target", null) ?: "en"
         lingvaUrl = p.getString("lingva", null) ?: DEFAULT_LINGVA
         googleKey = secure?.getString("googleKey", null) ?: ""

@@ -858,7 +858,6 @@
 		"readAloud": {
 			"on": "开",
 			"off": "关",
-			"pageLanguage": "页面文字是",
 			"title": "朗读",
 			"start": "朗读",
 			"stop": "停止朗读",

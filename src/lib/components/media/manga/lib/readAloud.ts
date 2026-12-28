@@ -24,9 +24,9 @@ interface OcrPage { width: number; height: number; lines: OcrLine[] }
 let generation = 0;
 const textCache = new Map<string, Promise<string[]>>();
 
-/** The language being read: the translation's when translation is on, else the original text's. */
+/** The language being read: the translation's when translation is on, else English. */
 export function readingCode(s: Settings): string {
-  return s.translateEnabled ? (s.translateTarget ?? "en") : (s.translateSource ?? "ja");
+  return s.translateEnabled ? (s.translateTarget ?? "en") : "en";
 }
 
 function primary(code: string): string {
@@ -57,7 +57,8 @@ export function pageTexts(url: string, s: Settings): Promise<string[]> {
 async function readPageTexts(url: string, s: Settings): Promise<string[]> {
   const src = await getBlobUrl(url, 0);
   const blob = await (await fetch(src)).blob();
-  const source = s.translateSource ?? "ja";
+  // Without translation the page is read as English. With translation, the page language is the translation's source.
+  const source = s.translateEnabled ? (s.translateSource ?? "ja") : "en";
   const page = await invoke<OcrPage>("ocr_page", { dataB64: await toBase64(blob), lang: OCR_LANGUAGE[source] });
   const texts = clusterLines(page.lines).map((c) => readingOrder(c)).filter(looksLikeText);
   if (texts.length === 0 || !s.translateEnabled) return texts;

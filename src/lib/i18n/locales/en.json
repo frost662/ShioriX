@@ -1248,7 +1248,6 @@
     "readAloud": {
       "on": "On",
       "off": "Off",
-      "pageLanguage": "Text on the page is",
       "title": "Read aloud",
       "start": "Read aloud",
       "stop": "Stop reading",

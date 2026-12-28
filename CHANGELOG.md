@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.11
+
+- Android: the text language on the page defaults to Auto-detect. Each page is recognised as Korean, Japanese or English & Latin, and translated and read aloud in the language it was found to be. Japanese, Chinese, Korean and English can still be chosen by hand in Settings, Translation.
+- Windows: read aloud is English only when translation is off. The "Text on the page is" choice in the reader panel is removed; with translation on, the page language still comes from Settings, Translation.
+
 ## 1.5.10
 
 - Windows: Read aloud has an On/Off switch in the reader panel, and a choice of the text language on the page (Japanese, Chinese, Korean, English). The speech uses the voice for that language, so English pages use an English voice.

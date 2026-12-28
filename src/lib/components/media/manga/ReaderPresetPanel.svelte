@@ -11,7 +11,6 @@
   import { settingsState, updateSettings }     from "#lib/state/settings.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import { READ_ALOUD_SPEEDS, readingCode, voicesFor, previewVoice } from "#lib/components/media/manga/lib/readAloud.ts";
-  import { TRANSLATE_SOURCES } from "#lib/components/media/manga/lib/translateServices.ts";
 
   // Read-aloud voices for the language being read. The system supplies the list, so it is fetched when the language changes.
   let readAloudVoices = $state<SpeechSynthesisVoice[]>([]);
@@ -416,13 +415,6 @@
         onclick={() => { readerState.reading = false; }}>{t("reader.readAloud.off")}</button>
       <button class="msp-seg-btn" class:on={readerState.reading} aria-pressed={readerState.reading}
         onclick={() => { readerState.reading = true; }}>{t("reader.readAloud.on")}</button>
-    </div>
-    <p class="msp-label">{t("reader.readAloud.pageLanguage")}</p>
-    <div class="msp-seg">
-      {#each TRANSLATE_SOURCES as o}
-        <button class="msp-seg-btn" class:on={(settingsState.settings.translateSource ?? "ja") === o.value} aria-pressed={(settingsState.settings.translateSource ?? "ja") === o.value}
-          onclick={() => updateSettings({ translateSource: o.value })}>{t(o.label)}</button>
-      {/each}
     </div>
     <p class="msp-label">{t("reader.readAloud.speed")}</p>
     <div class="msp-seg">

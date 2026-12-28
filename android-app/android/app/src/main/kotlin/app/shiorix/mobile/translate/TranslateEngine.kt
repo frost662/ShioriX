@@ -59,7 +59,10 @@ data class TranslatedBlock(
 data class PageTranslation(val imageWidth: Int, val imageHeight: Int, val blocks: List<TranslatedBlock>, val speech: List<String> = emptyList())
 
 /** The text found on a page before translation: its size, the grouped bubbles, and each bubble's text in reading order. */
-private class PageReading(val width: Int, val height: Int, val clusters: List<List<OcrLine>>, val texts: List<String>)
+private class PageReading(val width: Int, val height: Int, val clusters: List<List<OcrLine>>, val texts: List<String>, val script: OcrScript)
+
+/** The text to read aloud and the language tag it is in, for choosing the voice. */
+class SpeechPage(val languageTag: String, val texts: List<String>)
 
 private class OcrLine(val box: Rect, val text: String)
 
@@ -79,15 +82,32 @@ private object Ocr {
             OcrScript.CHINESE -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
             OcrScript.KOREAN -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
             OcrScript.LATIN -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            OcrScript.AUTO -> error("Auto-detect is resolved before recognition")
         }
     }
 
-    suspend fun read(bitmap: Bitmap, script: OcrScript): List<OcrLine> {
+    private suspend fun read(bitmap: Bitmap, script: OcrScript): List<OcrLine> {
         val result: OcrText = recognizer(script).process(InputImage.fromBitmap(bitmap, 0)).await()
         return result.textBlocks.mapNotNull { block ->
             val box = block.boundingBox ?: return@mapNotNull null
             OcrLine(box, block.text.trim())
         }
+    }
+
+    /**
+     * Reads a page in [script], or, for [OcrScript.AUTO], works out its language first. The Japanese reader
+     * also reads Latin letters, so it is tried first: Hangul means Korean, kana or Han means Japanese,
+     * and a page with neither is read as English & Latin. Han-only text is read as Japanese; pick Chinese by hand for it.
+     */
+    suspend fun readPage(bitmap: Bitmap, script: OcrScript): Pair<OcrScript, List<OcrLine>> {
+        if (script != OcrScript.AUTO) return script to read(bitmap, script)
+        val japanese = read(bitmap, OcrScript.JAPANESE)
+        val text = japanese.joinToString("") { it.text }
+        val hangul = text.count { it in '\uAC00'..'\uD7AF' || it in '\u1100'..'\u11FF' }
+        if (hangul >= 3) return OcrScript.KOREAN to read(bitmap, OcrScript.KOREAN)
+        val kanaOrHan = text.count { it in '\u3040'..'\u30FF' || it in '\u4E00'..'\u9FFF' }
+        if (kanaOrHan > 0) return OcrScript.JAPANESE to japanese
+        return OcrScript.LATIN to read(bitmap, OcrScript.LATIN)
     }
 }
 
@@ -343,28 +363,29 @@ object PageTranslator {
     private val readings = LruCache<String, PageReading>(40)
 
     /** The text to read aloud, one entry per bubble in reading order: the translation when translation is on, else the original. */
-    suspend fun speechTexts(context: Context, page: BackendPageImage, translated: Boolean): List<String> =
+    suspend fun speechTexts(context: Context, page: BackendPageImage, translated: Boolean): SpeechPage =
         if (translated) {
-            translate(context, page).speech.filter { it.isNotBlank() }
+            val speech = translate(context, page)
+            SpeechPage(TranslatePrefs.target, speech.speech.filter { it.isNotBlank() })
         } else {
-            read(context, page).texts.filter { it.isNotBlank() }
+            val reading = read(context, page)
+            SpeechPage(reading.script.tag, reading.texts.filter { it.isNotBlank() })
         }
 
     /** Finds the text on a page and groups it into bubbles. Cached, so reading aloud and translating share the work. */
     private suspend fun read(context: Context, page: BackendPageImage): PageReading {
-        val script = TranslatePrefs.script
-        val key = page.imageUrl + "|" + script.tag
+        val key = page.imageUrl + "|" + TranslatePrefs.script.tag
         readings.get(key)?.let { return it }
 
         val bitmap = loadBitmap(context, page)
-        val lines = withContext(Dispatchers.Default) { Ocr.read(bitmap, script) }
+        val (script, lines) = withContext(Dispatchers.Default) { Ocr.readPage(bitmap, TranslatePrefs.script) }
             .filter { line -> line.text.any { it.isLetterOrDigit() } }
 
         // One speech bubble is often several OCR boxes (one per vertical column). Translate the bubble as one sentence.
         // OCR noise (symbols, one character repeated, unreadable fragments) is dropped, so it's neither translated nor read aloud.
         val clusters = clusterLines(lines).filter { looksLikeText(readingOrder(it)) }
         val texts = clusters.map { readingOrder(it) }
-        return PageReading(bitmap.width, bitmap.height, clusters, texts).also { readings.put(key, it) }
+        return PageReading(bitmap.width, bitmap.height, clusters, texts, script).also { readings.put(key, it) }
     }
 
     suspend fun translate(context: Context, page: BackendPageImage): PageTranslation {
@@ -372,10 +393,9 @@ object PageTranslator {
         cache.get(key)?.let { return it }
 
         val reading = read(context, page)
-        val script = TranslatePrefs.script
         val clusters = reading.clusters
         val texts = reading.texts
-        val translated = if (texts.isEmpty()) emptyList() else translator().translate(texts, script.tag, TranslatePrefs.target)
+        val translated = if (texts.isEmpty()) emptyList() else translator().translate(texts, reading.script.tag, TranslatePrefs.target)
 
         val w = reading.width.toFloat()
         val h = reading.height.toFloat()

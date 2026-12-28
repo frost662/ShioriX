@@ -22,6 +22,7 @@ import app.shiorix.mobile.backend.BackendPageImage
 import app.shiorix.mobile.translate.PageSpeaker
 import app.shiorix.mobile.translate.PageTranslator
 import app.shiorix.mobile.translate.ReadAloudPrefs
+import app.shiorix.mobile.translate.OcrScript
 import app.shiorix.mobile.translate.TranslatePrefs
 import app.shiorix.mobile.ui.components.ShioriToast
 import app.shiorix.mobile.ui.settings.ActionChip
@@ -34,9 +35,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The language being read: the translation's when translation is on, else the original text's. */
-internal fun readAloudLocale(translated: Boolean): Locale =
-    Locale.forLanguageTag(if (translated) TranslatePrefs.target else TranslatePrefs.script.tag)
+/**
+ * The language to offer voices for before a page is read: the translation's when translation is on, else the
+ * original text's. With auto-detect the page's own language is only known once it is read, so English is the default here.
+ */
+internal fun readAloudLocale(translated: Boolean): Locale = Locale.forLanguageTag(
+    when {
+        translated -> TranslatePrefs.target
+        TranslatePrefs.script == OcrScript.AUTO -> "en"
+        else -> TranslatePrefs.script.tag
+    },
+)
 
 /**
  * Reads the page at [page] aloud while [reading] is on. When the page is done it moves to the next one,
@@ -62,7 +71,7 @@ internal fun ReadAloudEffect(
         TranslatePrefs.init(context)
         ReadAloudPrefs.init(context)
         val translated = TranslatePrefs.enabled
-        val texts = try {
+        val speech = try {
             PageTranslator.speechTexts(context, current, translated)
         } catch (e: CancellationException) {
             throw e
@@ -71,8 +80,8 @@ internal fun ReadAloudEffect(
             ShioriToast.show("Couldn't read this page: ${e.message ?: "unknown error"}", long = true)
             return@LaunchedEffect
         }
-        val locale = readAloudLocale(translated)
-        if (texts.isNotEmpty() && !speaker.speak(texts, locale)) {
+        val locale = Locale.forLanguageTag(speech.languageTag)
+        if (speech.texts.isNotEmpty() && !speaker.speak(speech.texts, locale)) {
             onStop()
             ShioriToast.show("No ${locale.getDisplayLanguage(Locale.ENGLISH)} voice. Install one in Android text-to-speech settings", long = true)
             return@LaunchedEffect
