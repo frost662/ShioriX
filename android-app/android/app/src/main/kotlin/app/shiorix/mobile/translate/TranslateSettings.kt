@@ -66,7 +66,13 @@ object TranslatePrefs {
         secure = SecurePrefs.open(app, SECURE)
         enabled = p.getBoolean("enabled", false)
         service = p.getString("service", null)?.let { name -> TranslateService.entries.firstOrNull { it.name == name } } ?: TranslateService.MLKIT
-        script = p.getString("script", null)?.let { name -> OcrScript.entries.firstOrNull { it.name == name } } ?: OcrScript.AUTO
+        // Earlier versions saved Japanese as the default. Switch those installs to Auto-detect once; a choice made after this stays.
+        if (!p.getBoolean("autoDefault", false)) {
+            script = OcrScript.AUTO
+            p.edit().putString("script", OcrScript.AUTO.name).putBoolean("autoDefault", true).apply()
+        } else {
+            script = p.getString("script", null)?.let { name -> OcrScript.entries.firstOrNull { it.name == name } } ?: OcrScript.AUTO
+        }
         target = p.getString("target", null) ?: "en"
         lingvaUrl = p.getString("lingva", null) ?: DEFAULT_LINGVA
         googleKey = secure?.getString("googleKey", null) ?: ""

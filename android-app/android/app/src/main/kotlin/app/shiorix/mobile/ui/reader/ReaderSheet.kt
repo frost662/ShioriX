@@ -35,6 +35,7 @@ import app.shiorix.mobile.ai.AiEngine
 import app.shiorix.mobile.ai.AiModelStore
 import app.shiorix.mobile.ai.AiModels
 import app.shiorix.mobile.ai.AiState
+import app.shiorix.mobile.translate.OcrScript
 import app.shiorix.mobile.translate.TranslatePrefs
 import app.shiorix.mobile.ui.settings.ActionChip
 import androidx.compose.runtime.getValue
@@ -160,6 +161,9 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                         { TranslatePrefs.changeEnabled(it) },
                         subtitle = "Writes the translation over the text in each page",
                     )
+                    Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
+                        Choices("Text on the page", OcrScript.entries, TranslatePrefs.script, { it.label }) { TranslatePrefs.changeScript(it) }
+                    }
                     if (TranslatePrefs.enabled) {
                         Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
                             RunningStatus()

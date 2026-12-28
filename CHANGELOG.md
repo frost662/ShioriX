@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.12
+
+- Android: fixed Auto-detect not being used. Phones that had saved Japanese as the text language are switched to Auto-detect once. The text language choice (Auto-detect, Japanese, Chinese, Korean, English & Latin) is now also in the reader panel, under Translation, and shows even when translation is off.
+- Android: read aloud speaks in the language the page was found to be in, and the voice list follows it.
+
 ## 1.5.11
 
 - Android: the text language on the page defaults to Auto-detect. Each page is recognised as Korean, Japanese or English & Latin, and translated and read aloud in the language it was found to be. Japanese, Chinese, Korean and English can still be chosen by hand in Settings, Translation.
