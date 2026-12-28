@@ -55,7 +55,11 @@ data class TranslatedBlock(
     val original: String, val translated: String,
 )
 
-data class PageTranslation(val imageWidth: Int, val imageHeight: Int, val blocks: List<TranslatedBlock>)
+/** [speech] has one line per bubble in reading order: the translation, or the original where there is none. */
+data class PageTranslation(val imageWidth: Int, val imageHeight: Int, val blocks: List<TranslatedBlock>, val speech: List<String> = emptyList())
+
+/** The text found on a page before translation: its size, the grouped bubbles, and each bubble's text in reading order. */
+private class PageReading(val width: Int, val height: Int, val clusters: List<List<OcrLine>>, val texts: List<String>)
 
 private class OcrLine(val box: Rect, val text: String)
 
@@ -318,30 +322,52 @@ object MlKitModels {
 object PageTranslator {
     private val network: NetworkHelper by injectLazy()
     private val cache = LruCache<String, PageTranslation>(40)
+    private val readings = LruCache<String, PageReading>(40)
 
-    suspend fun translate(context: Context, page: BackendPageImage): PageTranslation {
-        val key = page.imageUrl + "|" + TranslatePrefs.signature()
-        cache.get(key)?.let { return it }
+    /** The text to read aloud, one entry per bubble in reading order: the translation when translation is on, else the original. */
+    suspend fun speechTexts(context: Context, page: BackendPageImage, translated: Boolean): List<String> =
+        if (translated) {
+            translate(context, page).speech.filter { it.isNotBlank() }
+        } else {
+            read(context, page).texts.filter { it.isNotBlank() }
+        }
+
+    /** Finds the text on a page and groups it into bubbles. Cached, so reading aloud and translating share the work. */
+    private suspend fun read(context: Context, page: BackendPageImage): PageReading {
+        val script = TranslatePrefs.script
+        val key = page.imageUrl + "|" + script.tag
+        readings.get(key)?.let { return it }
 
         val bitmap = loadBitmap(context, page)
-        val script = TranslatePrefs.script
         val lines = withContext(Dispatchers.Default) { Ocr.read(bitmap, script) }
             .filter { line -> line.text.any { it.isLetterOrDigit() } }
 
         // One speech bubble is often several OCR boxes (one per vertical column). Translate the bubble as one sentence.
         val clusters = clusterLines(lines)
         val texts = clusters.map { readingOrder(it) }
+        return PageReading(bitmap.width, bitmap.height, clusters, texts).also { readings.put(key, it) }
+    }
+
+    suspend fun translate(context: Context, page: BackendPageImage): PageTranslation {
+        val key = page.imageUrl + "|" + TranslatePrefs.signature()
+        cache.get(key)?.let { return it }
+
+        val reading = read(context, page)
+        val script = TranslatePrefs.script
+        val clusters = reading.clusters
+        val texts = reading.texts
         val translated = if (texts.isEmpty()) emptyList() else translator().translate(texts, script.tag, TranslatePrefs.target)
 
-        val w = bitmap.width.toFloat()
-        val h = bitmap.height.toFloat()
+        val w = reading.width.toFloat()
+        val h = reading.height.toFloat()
         val blocks = clusters.indices.mapNotNull { i ->
             val text = translated.getOrNull(i) ?: return@mapNotNull null
             if (text.isBlank() || text == texts[i]) return@mapNotNull null
-            val box = bubbleBox(clusters[i], bitmap.width)
+            val box = bubbleBox(clusters[i], reading.width)
             TranslatedBlock(box.left / w, box.top / h, box.right / w, box.bottom / h, texts[i], text)
         }
-        return PageTranslation(bitmap.width, bitmap.height, blocks).also { cache.put(key, it) }
+        val speech = texts.indices.map { i -> translated.getOrNull(i)?.takeIf { it.isNotBlank() } ?: texts[i] }
+        return PageTranslation(reading.width, reading.height, blocks, speech).also { cache.put(key, it) }
     }
 
     private fun translator(): PageTextTranslator = when (TranslatePrefs.service) {

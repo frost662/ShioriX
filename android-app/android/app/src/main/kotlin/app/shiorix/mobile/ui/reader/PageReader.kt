@@ -68,10 +68,16 @@ import app.shiorix.mobile.ui.theme.ShioriRadius
 import app.shiorix.mobile.ui.theme.ShioriSpacing
 import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
+import app.shiorix.mobile.translate.PageSpeaker
+import app.shiorix.mobile.translate.PageTranslator
+import app.shiorix.mobile.translate.TranslatePrefs
 import app.shiorix.mobile.translate.TranslationOverlay
 import app.shiorix.mobile.translate.TranslationState
 import app.shiorix.mobile.translate.TranslationStatus
 import app.shiorix.mobile.translate.rememberPageTranslation
+import app.shiorix.mobile.ui.components.ShioriToast
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
@@ -95,6 +101,42 @@ internal fun PageReaderScreen(
     var position by remember { mutableStateOf(Triple(initial.unitId, startPage.coerceIn(0, pages.size - 1), pages.size)) }
     var offline by remember { mutableStateOf(initial.offline) }
     var seek by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
+
+    // Read aloud: speaks the bubbles of the current page, then turns to the next page. Moving pages by hand restarts it on the new page.
+    var reading by remember { mutableStateOf(false) }
+    val speakContext = LocalContext.current
+    val speaker = remember { PageSpeaker(speakContext) }
+    DisposableEffect(speaker) { onDispose { speaker.shutdown() } }
+    LaunchedEffect(reading, position.first, position.second) {
+        if (!reading) return@LaunchedEffect
+        if (position.first != initial.unitId) {
+            reading = false
+            ShioriToast.show("Read aloud works within the chapter you opened")
+            return@LaunchedEffect
+        }
+        val page = pages.getOrNull(position.second) ?: return@LaunchedEffect
+        TranslatePrefs.init(speakContext)
+        val translated = TranslatePrefs.enabled
+        val texts = try {
+            PageTranslator.speechTexts(speakContext, page, translated)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            reading = false
+            ShioriToast.show("Couldn't read page ${position.second + 1}: ${e.message ?: "unknown error"}", long = true)
+            return@LaunchedEffect
+        }
+        if (texts.isNotEmpty()) {
+            val locale = Locale.forLanguageTag(if (translated) TranslatePrefs.target else TranslatePrefs.script.tag)
+            if (!speaker.speak(texts, locale)) {
+                reading = false
+                ShioriToast.show("No ${locale.getDisplayLanguage(Locale.ENGLISH)} voice. Install one in Android text-to-speech settings", long = true)
+                return@LaunchedEffect
+            }
+        }
+        // Page finished: go on to the next page, or stop at the end of the chapter.
+        if (position.second + 1 < pages.size) seek = (position.second + 1) to false else reading = false
+    }
 
     ReaderSystemBars(hidden = !chrome)
     LaunchedEffect(position) { onPosition(position.first, position.second, position.third) }
@@ -145,6 +187,7 @@ internal fun PageReaderScreen(
                 Icon(painterResource(R.drawable.ph_download_simple_fill), contentDescription = "Downloaded", tint = ShioriTheme.colors.accent, modifier = Modifier.size(14.dp))
             }
             Text("${position.second + 1} / ${position.third}", style = ShioriText.sub, color = ShioriTheme.colors.textMuted)
+            ChromeButton(if (reading) R.drawable.ph_pause_light else R.drawable.ph_play_light, if (reading) "Stop reading" else "Read aloud", active = reading) { reading = !reading }
             ChromeButton(R.drawable.ph_sliders_horizontal_light, "Reader settings") { settings = true }
         }
 

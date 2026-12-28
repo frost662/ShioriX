@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.7
+
+- Android: Read aloud in the reader. The play button in the top bar reads the bubbles of the current page with the phone's text-to-speech voice, then turns to the next page. It reads the translation when translation is on, and the original text otherwise. Moving pages by hand restarts it on the new page.
+
 ## 1.5.6
 
 - Android: Zhiyi IME Translator 0.5B added for AI translation (9 languages, Apache-2.0), with two builds: Q4_K_M and Q4_K_M-pos.
