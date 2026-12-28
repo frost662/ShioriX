@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.10
+
+- Windows: Read aloud has an On/Off switch in the reader panel, and a choice of the text language on the page (Japanese, Chinese, Korean, English). The speech uses the voice for that language, so English pages use an English voice.
+
 ## 1.5.9
 
 - Windows: read aloud. The reader's speaker button reads the bubbles of the page in view with the system voices, then moves on. In long strip it follows the image in the middle of the screen across chapters. The reader panel has voice choices for each language (with preview) and a speed setting from 0.75× to 2×.
