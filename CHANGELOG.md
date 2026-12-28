@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.9
+
+- Windows: read aloud. The reader's speaker button reads the bubbles of the page in view with the system voices, then moves on. In long strip it follows the image in the middle of the screen across chapters. The reader panel has voice choices for each language (with preview) and a speed setting from 0.75× to 2×.
+- Android: fixed the 1.5.8 build, which failed to compile.
+- Android and Windows: OCR noise (symbols, a character repeated, unreadable fragments) is no longer translated or read aloud.
+
 ## 1.5.8
 
 - Android: Read aloud works in the long strip too. It follows the image in the middle of the screen, across chapters, and scrolls to the next image.

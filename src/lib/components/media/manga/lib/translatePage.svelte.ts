@@ -7,7 +7,7 @@ import { settingsState } from "#lib/state/settings.svelte.ts";
 import type { Settings } from "#lib/types/settings.ts";
 import { resolveUrl } from "#lib/core/cache/pageCache.ts";
 import { translateWithBergamot } from "./bergamot.ts";
-import { clusterLines, readingOrder, bubbleBox, fitText, type Box, type OcrLine } from "./translateLayout.ts";
+import { clusterLines, readingOrder, bubbleBox, fitText, looksLikeText, type Box, type OcrLine } from "./translateLayout.ts";
 
 /** The last translation problem, shown in the reader panel. Empty when the last page worked. */
 export const translateState = $state({ error: "" });
@@ -66,22 +66,11 @@ async function translatePage(src: string, s: Settings): Promise<string> {
   const source = s.translateSource ?? "ja";
   const page = await invoke<OcrPage>("ocr_page", { dataB64: await toBase64(blob), lang: OCR_LANGUAGE[source] });
 
-  const clusters = clusterLines(page.lines);
+  // OCR noise is dropped here, so it is neither translated nor drawn.
+  const clusters = clusterLines(page.lines).filter((c) => looksLikeText(readingOrder(c)));
   if (clusters.length === 0) return src;
   const texts = clusters.map(readingOrder);
-  const target = s.translateTarget ?? "en";
-  const translated = s.translateService === "bergamot"
-    ? await translateWithBergamot(texts, source, target)
-    : await invoke<string[]>("translate_texts", {
-      req: {
-        service: s.translateService ?? "lingva",
-        texts,
-        source,
-        target,
-        googleKey: s.translateGoogleKey ?? "",
-        lingvaUrl: s.translateLingvaUrl?.trim() || DEFAULT_LINGVA,
-      },
-    });
+  const translated = await translateBubbles(texts, s);
 
   const image = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
@@ -103,6 +92,23 @@ async function translatePage(src: string, s: Settings): Promise<string> {
   return URL.createObjectURL(out);
 }
 
+/** Translates bubble texts with the service chosen in settings. Returns one translation per text, in order. */
+export async function translateBubbles(texts: string[], s: Settings): Promise<string[]> {
+  const source = s.translateSource ?? "ja";
+  const target = s.translateTarget ?? "en";
+  if (s.translateService === "bergamot") return translateWithBergamot(texts, source, target);
+  return invoke<string[]>("translate_texts", {
+    req: {
+      service: s.translateService ?? "lingva",
+      texts,
+      source,
+      target,
+      googleKey: s.translateGoogleKey ?? "",
+      lingvaUrl: s.translateLingvaUrl?.trim() || DEFAULT_LINGVA,
+    },
+  });
+}
+
 function drawTranslation(ctx: CanvasRenderingContext2D, box: Box, text: string) {
   const pad = 4;
   const font = (px: number) => `${px}px "Segoe UI", sans-serif`;
@@ -122,7 +128,7 @@ function drawTranslation(ctx: CanvasRenderingContext2D, box: Box, text: string) 
   lines.forEach((line, n) => ctx.fillText(line, box.x + box.w / 2, first + n * lineHeight));
 }
 
-async function toBase64(blob: Blob): Promise<string> {
+export async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) {

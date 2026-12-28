@@ -101,3 +101,25 @@ export function fitText(
   }
   return { px: minPx, lines: wrapText(text, maxW, (s) => measure(s, minPx)) };
 }
+
+/**
+ * Tells real text from OCR noise, with the same rules as the Android app. Drops text that is mostly symbols or digits,
+ * one character repeated, or Latin letters with no word containing a vowel. Loose on purpose: only clear noise is dropped.
+ */
+export function looksLikeText(text: string): boolean {
+  const chars = [...text.replace(/\s+/g, "")];
+  if (chars.length < 2) return false;
+  const isLetter = (c: string) => /\p{L}/u.test(c);
+  if (chars.filter(isLetter).length < chars.length * 0.6) return false;
+  const counts = new Map<string, number>();
+  for (const c of chars) counts.set(c, (counts.get(c) ?? 0) + 1);
+  if (chars.length >= 4 && Math.max(...counts.values()) >= chars.length * 0.75) return false;
+  if (chars.every((c) => (c.codePointAt(0) ?? 0) < 0x250)) {
+    const hasWord = text.split(/\s+/).filter(Boolean).some((w) => {
+      const letters = [...w];
+      return letters.filter(isLetter).length >= 2 && letters.some((c) => "aeiouy".includes(c.toLowerCase()));
+    });
+    if (!hasWord) return false;
+  }
+  return true;
+}

@@ -12,7 +12,7 @@
   import { fly }               from "svelte/transition";
   import { cubicOut, cubicIn } from "svelte/easing";
   import { onDestroy }         from "svelte";
-  import { Translate }         from "phosphor-svelte";
+  import { Translate, SpeakerHigh, Pause } from "phosphor-svelte";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
   import ReaderTranslatePopover from "#lib/components/media/manga/ReaderTranslatePopover.svelte";
   import type { Chapter }      from "#lib/types/index.ts";
@@ -345,6 +345,13 @@
     </button>
 
     <div class="bar-divider"></div>
+
+    <button class="icon-btn" class:active={readerState.reading} aria-pressed={readerState.reading}
+      onclick={() => { readerState.reading = !readerState.reading; }}
+      title={readerState.reading ? t("reader.readAloud.stop") : t("reader.readAloud.start")}
+      aria-label={readerState.reading ? t("reader.readAloud.stop") : t("reader.readAloud.start")}>
+      {#if readerState.reading}<Pause size={14} weight="fill" />{:else}<SpeakerHigh size={14} />{/if}
+    </button>
 
     <div class="translate-wrap">
       <button class="icon-btn" class:active={!!settingsState.settings.translateEnabled}

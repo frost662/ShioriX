@@ -1245,6 +1245,20 @@
     "volume": "Volume"
   },
   "reader": {
+    "readAloud": {
+      "title": "Read aloud",
+      "start": "Read aloud",
+      "stop": "Stop reading",
+      "speed": "Speed",
+      "voice": "Voice",
+      "defaultVoice": "Default",
+      "voiceN": "Voice {{n}}",
+      "online": "needs internet",
+      "noVoices": "This PC has no voice for this language. Add one in Windows speech settings.",
+      "preview": "Preview voice",
+      "noVoice": "This PC has no voice for this language. Add one in Windows speech settings.",
+      "unsupported": "This system can't read text aloud"
+    },
     "translate": {
       "title": "Translate text",
       "enable": "Translate this page",

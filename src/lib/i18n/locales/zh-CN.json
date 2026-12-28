@@ -855,6 +855,20 @@
 		"volume": "音量"
 	},
 	"reader": {
+		"readAloud": {
+			"title": "朗读",
+			"start": "朗读",
+			"stop": "停止朗读",
+			"speed": "语速",
+			"voice": "声音",
+			"defaultVoice": "默认",
+			"voiceN": "声音 {{n}}",
+			"online": "需要联网",
+			"noVoices": "这台电脑没有此语言的声音。请在 Windows 语音设置中添加。",
+			"preview": "试听声音",
+			"noVoice": "这台电脑没有此语言的声音。请在 Windows 语音设置中添加。",
+			"unsupported": "这个系统无法朗读文字"
+		},
 		"pageMenu": {
 			"save": "保存页面",
 			"saved": "页面已保存",

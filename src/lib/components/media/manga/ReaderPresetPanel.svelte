@@ -10,6 +10,24 @@
   import type { FitMode, TapZoneLayout } from "#lib/types/settings.ts";
   import { settingsState, updateSettings }     from "#lib/state/settings.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
+  import { READ_ALOUD_SPEEDS, readingCode, voicesFor, previewVoice } from "#lib/components/media/manga/lib/readAloud.ts";
+
+  // Read-aloud voices for the language being read. The system supplies the list, so it is fetched when the language changes.
+  let readAloudVoices = $state<SpeechSynthesisVoice[]>([]);
+  const voiceKey = $derived(readingCode(settingsState.settings).split("-")[0].toLowerCase());
+  const savedVoice = $derived(settingsState.settings.readAloudVoices?.[voiceKey]);
+  $effect(() => {
+    const code = readingCode(settingsState.settings);
+    let live = true;
+    voicesFor(code).then((list) => { if (live) readAloudVoices = list; });
+    return () => { live = false; };
+  });
+  function setReadAloudVoice(name: string | null) {
+    const next = { ...(settingsState.settings.readAloudVoices ?? {}) };
+    if (name) next[voiceKey] = name;
+    else delete next[voiceKey];
+    updateSettings({ readAloudVoices: next });
+  }
   import MediaSettingsPanel from "#lib/components/media/shared/MediaSettingsPanel.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import { layoutChoice, layoutPatch, type LayoutChoice } from "#lib/components/media/manga/lib/autoLayout.ts";
@@ -388,6 +406,31 @@
       {/each}
     </div>
     {#if translateState.error}<p class="msp-label">{translateState.error}</p>{/if}
+  </div>
+
+  <div class="msp-group">
+    <p class="msp-label">{t("reader.readAloud.title")}</p>
+    <p class="msp-label">{t("reader.readAloud.speed")}</p>
+    <div class="msp-seg">
+      {#each READ_ALOUD_SPEEDS as r}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.readAloudRate ?? 1) === r} aria-pressed={(settingsState.settings.readAloudRate ?? 1) === r}
+          onclick={() => updateSettings({ readAloudRate: r })}>{r}×</button>
+      {/each}
+    </div>
+    <p class="msp-label">{t("reader.readAloud.voice")}</p>
+    {#if readAloudVoices.length}
+      <div class="msp-seg">
+        <button class="msp-seg-btn" class:on={!savedVoice} aria-pressed={!savedVoice}
+          onclick={() => setReadAloudVoice(null)}>{t("reader.readAloud.defaultVoice")}</button>
+        {#each readAloudVoices as v, i}
+          <button class="msp-seg-btn" class:on={savedVoice === v.name} aria-pressed={savedVoice === v.name} title={v.name}
+            onclick={() => setReadAloudVoice(v.name)}>{t("reader.readAloud.voiceN", { n: i + 1 })}{v.localService ? "" : ` · ${t("reader.readAloud.online")}`}</button>
+        {/each}
+      </div>
+      <button class="msp-seg-btn" onclick={() => previewVoice(settingsState.settings)}>{t("reader.readAloud.preview")}</button>
+    {:else}
+      <p class="msp-label">{t("reader.readAloud.noVoices")}</p>
+    {/if}
   </div>
 
   <div class="msp-group">

@@ -47,6 +47,8 @@ class ReaderState {
   jumpTo: { chapterId: string; page: number } | null = null;
   zoomOpen           = $state(false);
   translateOpen      = $state(false);
+  /** Read aloud is on: the page in view is spoken, then the reader moves on. */
+  reading            = $state(false);
   winOpen            = $state(false);
   presetOpen         = $state(false);
   actionsOpen        = $state(false);
@@ -86,6 +88,7 @@ class ReaderState {
   }
 
   closeReader() {
+    this.reading = false;
     this.activeChapter = null;
     history.back();
   }

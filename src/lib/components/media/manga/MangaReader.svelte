@@ -8,6 +8,7 @@
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
   import { resolveUrl, preloadImage, measureAspect, measureNear, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { resolvePageUrl } from "#lib/components/media/manga/lib/translatePage.svelte.ts";
+  import { pageTexts, speakBubbles, stopSpeech } from "#lib/components/media/manga/lib/readAloud.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
@@ -361,6 +362,80 @@
   const goPrev = $derived(rtl
     ? () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startAtLast, startBoundaryForward, playPeel)
     : () => goBack(style, transition, adjacent, startAtLast, startBoundaryBack, playPeel));
+
+  // Read aloud: the page in view is spoken, then the reader moves on (across chapters in long strip).
+  // Every run has an id. Moving by hand starts a new run, and an older one that is still waiting then does nothing.
+  let readAloudRunId = 0;
+
+  function readAloudPageUrl(): string | null {
+    const urls = style === "longstrip"
+      ? (pageViewRef?.getStripChunks() ?? []).find(c => c.chapterId === (visibleChapterId ?? readerState.activeChapter?.id))?.urls
+      : readerState.pageUrls;
+    return urls?.[readerState.pageNumber - 1] ?? null;
+  }
+
+  /** Turns to the next page. Returns false when nothing comes after this page. */
+  async function readAloudAdvance(id: number): Promise<boolean> {
+    if (style !== "longstrip") {
+      if (readerState.pageNumber >= lastPage && !adjacent.next) return false;
+      goNext();
+      return true;
+    }
+    const flat = () => (pageViewRef?.getStripChunks() ?? []).flatMap(c => c.urls.map((_, local) => ({ chapterId: c.chapterId, local })));
+    const here = () => flat().findIndex(p => p.chapterId === (visibleChapterId ?? readerState.activeChapter?.id) && p.local === readerState.pageNumber - 1);
+    const idx = here();
+    if (idx < 0) return false;
+    const chunks = pageViewRef?.getStripChunks() ?? [];
+    const lastLoaded = readerState.activeChapterList.findIndex(c => c.id === chunks[chunks.length - 1]?.chapterId);
+    const chaptersLeft = lastLoaded >= 0 && lastLoaded < readerState.activeChapterList.length - 1;
+    // The next chapter may still be loading. Wait for it, but not forever.
+    for (let waited = 0; idx + 1 >= flat().length && chaptersLeft && waited < 30; waited++) {
+      await new Promise(r => setTimeout(r, 500));
+      if (id !== readAloudRunId) return false;
+    }
+    if (idx + 1 >= flat().length) return false;
+    await pageViewRef?.scrollToFlatIndex(idx + 1);
+    return true;
+  }
+
+  async function readAloudRun(url: string, id: number) {
+    const s = settingsState.settings;
+    try {
+      const texts = await pageTexts(url, s);
+      if (id !== readAloudRunId) return;
+      if (texts.length) {
+        const result = await speakBubbles(texts, s);
+        if (id !== readAloudRunId || result === "stopped") return;
+        if (result !== "done") {
+          readerState.reading = false;
+          errorToast(t("reader.readAloud.title"), t(result === "unsupported" ? "reader.readAloud.unsupported" : "reader.readAloud.noVoice"));
+          return;
+        }
+      }
+    } catch (e) {
+      if (id !== readAloudRunId) return;
+      readerState.reading = false;
+      errorToast(t("reader.readAloud.title"), e);
+      return;
+    }
+    if (id !== readAloudRunId || !readerState.reading) return;
+    if (!(await readAloudAdvance(id)) && id === readAloudRunId) readerState.reading = false;
+  }
+
+  $effect(() => {
+    if (!readerState.reading) return;
+    const url = readAloudPageUrl();
+    if (!url) {
+      readerState.reading = false;
+      return;
+    }
+    const id = ++readAloudRunId;
+    untrack(() => { void readAloudRun(url, id); });
+    return () => {
+      readAloudRunId++;
+      stopSpeech();
+    };
+  });
 
   function handleSwipe(forward: boolean) {
     if (forward) goNext(); else goPrev();

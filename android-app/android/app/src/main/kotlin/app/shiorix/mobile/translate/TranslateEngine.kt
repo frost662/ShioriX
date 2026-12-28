@@ -289,6 +289,24 @@ private fun readingOrder(cluster: List<OcrLine>): String {
 }
 
 /**
+ * Tells real text from OCR noise. Drops text that is mostly symbols or digits, one character repeated, or Latin
+ * letters with no word that has a vowel. It is deliberately loose: a real bubble is only dropped when it clearly isn't text.
+ */
+internal fun looksLikeText(text: String): Boolean {
+    val chars = text.filterNot { it.isWhitespace() }
+    if (chars.length < 2) return false
+    if (chars.count { it.isLetter() } < chars.length * 0.6) return false
+    val mostCommon = chars.groupingBy { it }.eachCount().values.maxOrNull() ?: 0
+    if (chars.length >= 4 && mostCommon >= chars.length * 0.75) return false
+    if (chars.all { it.code < 0x250 }) {
+        val words = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val hasWord = words.any { w -> w.count { it.isLetter() } >= 2 && w.any { it.lowercaseChar() in "aeiouy" } }
+        if (!hasWord) return false
+    }
+    return true
+}
+
+/**
  * The area a translation is drawn in. Tall, narrow columns are widened so the translation
  * can run horizontally, word by word, instead of one letter per line.
  */
@@ -343,7 +361,8 @@ object PageTranslator {
             .filter { line -> line.text.any { it.isLetterOrDigit() } }
 
         // One speech bubble is often several OCR boxes (one per vertical column). Translate the bubble as one sentence.
-        val clusters = clusterLines(lines)
+        // OCR noise (symbols, one character repeated, unreadable fragments) is dropped, so it's neither translated nor read aloud.
+        val clusters = clusterLines(lines).filter { looksLikeText(readingOrder(it)) }
         val texts = clusters.map { readingOrder(it) }
         return PageReading(bitmap.width, bitmap.height, clusters, texts).also { readings.put(key, it) }
     }

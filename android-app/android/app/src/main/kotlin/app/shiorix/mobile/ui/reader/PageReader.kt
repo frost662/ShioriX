@@ -99,7 +99,8 @@ internal fun PageReaderScreen(
 
     // Read aloud speaks the bubbles of the page in view, then moves on. Moving by hand restarts it on the new page.
     var reading by remember { mutableStateOf(false) }
-    val speaker = remember { PageSpeaker(LocalContext.current) }
+    val speakerContext = LocalContext.current
+    val speaker = remember { PageSpeaker(speakerContext) }
     DisposableEffect(speaker) { onDispose { speaker.shutdown() } }
     if (mode != ReadingMode.WEBTOON) {
         ReadAloudEffect(

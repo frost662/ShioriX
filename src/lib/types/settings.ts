@@ -248,6 +248,10 @@ export interface Settings {
 	translateTarget?: string
 	translateGoogleKey?: string
 	translateLingvaUrl?: string
+	/** Read aloud speed. 1 is normal. */
+	readAloudRate?: number
+	/** The voice picked for each language, by its two-letter code (for example "ja" or "en"). Absent means the system's default. */
+	readAloudVoices?: Record<string, string>
 	automationEnabled?: boolean
 	automationEnforceGlobal?: boolean
 	automationDefaults?: Partial<MangaPrefs>

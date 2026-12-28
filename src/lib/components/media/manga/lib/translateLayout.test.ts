@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clusterLines, readingOrder, bubbleBox, wrapText, fitText, type OcrLine } from "./translateLayout.ts";
+import { clusterLines, readingOrder, bubbleBox, wrapText, fitText, looksLikeText, type OcrLine } from "./translateLayout.ts";
 
 const line = (x: number, y: number, w: number, h: number, text: string): OcrLine => ({ x, y, w, h, text });
 
@@ -56,4 +56,17 @@ test("fitText picks a size where the wrapped text fits the box height", () => {
   const { px, lines } = fitText("one two three four five six", 120, 60, measure);
   assert.ok(lines.length * px * 1.2 <= 60);
   assert.ok(px >= 9);
+});
+
+test("OCR noise is not treated as text, real words are", () => {
+  assert.equal(looksLikeText("|||||"), false);
+  assert.equal(looksLikeText("lllll"), false);
+  assert.equal(looksLikeText("!?"), false);
+  assert.equal(looksLikeText("x"), false);
+  assert.equal(looksLikeText("12:30 - 45%"), false);
+  assert.equal(looksLikeText("kxzt qwrp"), false);
+  assert.equal(looksLikeText("Hello there"), true);
+  assert.equal(looksLikeText("Go!"), true);
+  assert.equal(looksLikeText("こんにちは"), true);
+  assert.equal(looksLikeText("はい！"), true);
 });
