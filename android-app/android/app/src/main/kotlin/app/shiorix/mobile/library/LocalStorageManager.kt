@@ -1,6 +1,8 @@
 package app.shiorix.mobile.library
 
 import android.content.Context
+import app.shiorix.mobile.ai.AiEngine
+import app.shiorix.mobile.ai.AiModelStore
 import app.shiorix.mobile.remote.ServerSession
 import app.shiorix.mobile.sync.ServerOrigin
 import app.shiorix.mobile.sync.ServerSync
@@ -20,6 +22,7 @@ class LocalStorageManager(private val context: Context) {
             downloadCategories() +
             listOf(
                 category("novel_plugins", "Novel plugins", File(context.filesDir, "novel_plugins")),
+                category("ai_models", "AI translation models", File(context.filesDir, "ai-models")),
                 category("database", "Library database", context.getDatabasePath("shiorix_local_library.db")),
             )
         val stat = android.os.StatFs(context.filesDir.path)
@@ -35,11 +38,18 @@ class LocalStorageManager(private val context: Context) {
         when {
             key == "extensions" -> File(context.filesDir, "exts").deleteContentsOnly()
             key == "novel_plugins" -> File(context.filesDir, "novel_plugins").deleteContentsOnly()
+            key == "ai_models" -> clearAiModels()
             key == "downloads" -> clearDownloads(null)
             key.startsWith(SERVER_KEY) -> clearDownloads(key.removePrefix(SERVER_KEY))
             else -> throw IllegalArgumentException("unknown storage category $key")
         }
         Unit
+    }
+
+    /** Unloads the model first so the engine doesn't keep using a file that's about to be removed. */
+    private suspend fun clearAiModels() {
+        AiEngine.unload()
+        AiModelStore.clearAll(context)
     }
 
     /** The phone's downloads when [instanceId] is null. A server this phone has left takes everything it left behind. */

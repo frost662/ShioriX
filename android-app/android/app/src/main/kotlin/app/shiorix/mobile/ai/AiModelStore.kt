@@ -85,6 +85,13 @@ object AiModelStore {
         _version.update { it + 1 }
     }
 
+    /** Stops any download in progress and removes every model file and partial download. Unload the model first. */
+    fun clearAll(context: Context) {
+        jobs.values.forEach { it.cancel() }
+        dir(context).listFiles()?.forEach { it.deleteRecursively() }
+        _version.update { it + 1 }
+    }
+
     private suspend fun fetch(context: Context, model: AiModel) {
         val target = file(context, model)
         val part = File(target.parentFile, target.name + ".part")
