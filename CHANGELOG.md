@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.8
+
+- Android: Read aloud works in the long strip too. It follows the image in the middle of the screen, across chapters, and scrolls to the next image.
+- Android: Read aloud has a voice picker for each language (the phone's voices, with a preview), and a speed setting from 0.75× to 2×. Both are in the reader panel under Read aloud.
+
 ## 1.5.7
 
 - Android: Read aloud in the reader. The play button in the top bar reads the bubbles of the current page with the phone's text-to-speech voice, then turns to the next page. It reads the translation when translation is on, and the original text otherwise. Moving pages by hand restarts it on the new page.

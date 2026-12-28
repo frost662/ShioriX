@@ -69,15 +69,10 @@ import app.shiorix.mobile.ui.theme.ShioriSpacing
 import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
 import app.shiorix.mobile.translate.PageSpeaker
-import app.shiorix.mobile.translate.PageTranslator
-import app.shiorix.mobile.translate.TranslatePrefs
 import app.shiorix.mobile.translate.TranslationOverlay
 import app.shiorix.mobile.translate.TranslationState
 import app.shiorix.mobile.translate.TranslationStatus
 import app.shiorix.mobile.translate.rememberPageTranslation
-import app.shiorix.mobile.ui.components.ShioriToast
-import java.util.Locale
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
@@ -102,40 +97,21 @@ internal fun PageReaderScreen(
     var offline by remember { mutableStateOf(initial.offline) }
     var seek by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
 
-    // Read aloud: speaks the bubbles of the current page, then turns to the next page. Moving pages by hand restarts it on the new page.
+    // Read aloud speaks the bubbles of the page in view, then moves on. Moving by hand restarts it on the new page.
     var reading by remember { mutableStateOf(false) }
-    val speakContext = LocalContext.current
-    val speaker = remember { PageSpeaker(speakContext) }
+    val speaker = remember { PageSpeaker(LocalContext.current) }
     DisposableEffect(speaker) { onDispose { speaker.shutdown() } }
-    LaunchedEffect(reading, position.first, position.second) {
-        if (!reading) return@LaunchedEffect
-        if (position.first != initial.unitId) {
-            reading = false
-            ShioriToast.show("Read aloud works within the chapter you opened")
-            return@LaunchedEffect
-        }
-        val page = pages.getOrNull(position.second) ?: return@LaunchedEffect
-        TranslatePrefs.init(speakContext)
-        val translated = TranslatePrefs.enabled
-        val texts = try {
-            PageTranslator.speechTexts(speakContext, page, translated)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            reading = false
-            ShioriToast.show("Couldn't read page ${position.second + 1}: ${e.message ?: "unknown error"}", long = true)
-            return@LaunchedEffect
-        }
-        if (texts.isNotEmpty()) {
-            val locale = Locale.forLanguageTag(if (translated) TranslatePrefs.target else TranslatePrefs.script.tag)
-            if (!speaker.speak(texts, locale)) {
-                reading = false
-                ShioriToast.show("No ${locale.getDisplayLanguage(Locale.ENGLISH)} voice. Install one in Android text-to-speech settings", long = true)
-                return@LaunchedEffect
-            }
-        }
-        // Page finished: go on to the next page, or stop at the end of the chapter.
-        if (position.second + 1 < pages.size) seek = (position.second + 1) to false else reading = false
+    if (mode != ReadingMode.WEBTOON) {
+        ReadAloudEffect(
+            reading = reading,
+            page = pages.getOrNull(position.second),
+            speaker = speaker,
+            pageNow = { pages.getOrNull(position.second)?.imageUrl },
+            hasNext = { position.second + 1 < pages.size },
+            atEnd = { true },
+            advance = { seek = (position.second + 1) to false },
+            onStop = { reading = false },
+        )
     }
 
     ReaderSystemBars(hidden = !chrome)
@@ -155,6 +131,9 @@ internal fun PageReaderScreen(
                 onSeekDone = { seek = null },
                 onTap = onTap,
                 onScroll = { chrome = false },
+                reading = reading,
+                speaker = speaker,
+                onStopReading = { reading = false },
             ) { unitId, index, count, isOffline ->
                 position = Triple(unitId, index, count)
                 offline = isOffline
@@ -219,6 +198,9 @@ private fun LongStrip(
     onSeekDone: () -> Unit,
     onTap: () -> Unit,
     onScroll: () -> Unit,
+    reading: Boolean,
+    speaker: PageSpeaker,
+    onStopReading: () -> Unit,
     onPosition: (unitId: String, index: Int, count: Int, offline: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -283,6 +265,27 @@ private fun LongStrip(
         }
         onDispose { ReaderKeys.onVolume = null }
     }
+
+    // Read aloud follows the image in the middle of the screen, across chapters, and scrolls to the next image.
+    fun centerImage(): BackendPageImage? = (center as? StripEntry.Item)?.let { strip.chunks.getOrNull(it.chunk)?.items?.getOrNull(it.local) }
+    val nextIndex by remember {
+        derivedStateOf {
+            center?.let { c ->
+                val i = entries.indexOf(c)
+                (i + 1 until entries.size).firstOrNull { entries[it] is StripEntry.Item }
+            }
+        }
+    }
+    ReadAloudEffect(
+        reading = reading,
+        page = centerImage(),
+        speaker = speaker,
+        pageNow = { centerImage()?.imageUrl },
+        hasNext = { nextIndex != null },
+        atEnd = { strip.atEnd },
+        advance = { nextIndex?.let { target -> scope.launch { listState.animateScrollToItem(target) } } },
+        onStop = onStopReading,
+    )
 
     LazyColumn(
         state = listState,

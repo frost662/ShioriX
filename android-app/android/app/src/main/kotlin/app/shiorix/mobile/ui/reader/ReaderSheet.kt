@@ -168,6 +168,10 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                         }
                     }
                 }
+                ShioriSectionLabel("Read aloud")
+                Group {
+                    ReadAloudSettings()
+                }
                 Text("Language, API keys and models are in Settings, Translation", style = ShioriText.meta, color = colors.textFaint)
             }
         }
