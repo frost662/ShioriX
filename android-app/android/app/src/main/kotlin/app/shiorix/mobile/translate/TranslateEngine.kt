@@ -378,8 +378,8 @@ object PageTranslator {
         readings.get(key)?.let { return it }
 
         val bitmap = loadBitmap(context, page)
-        val (script, lines) = withContext(Dispatchers.Default) { Ocr.readPage(bitmap, TranslatePrefs.script) }
-            .filter { line -> line.text.any { it.isLetterOrDigit() } }
+        val (script, found) = withContext(Dispatchers.Default) { Ocr.readPage(bitmap, TranslatePrefs.script) }
+        val lines = found.filter { line -> line.text.any { it.isLetterOrDigit() } }
 
         // One speech bubble is often several OCR boxes (one per vertical column). Translate the bubble as one sentence.
         // OCR noise (symbols, one character repeated, unreadable fragments) is dropped, so it's neither translated nor read aloud.
