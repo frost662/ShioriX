@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3
+
+- Android: PLaMo 3 Translate 0.8B added for AI translation (52 languages, PLaMo Community License), in four sizes from 410 MB to 573 MB.
+
 ## 1.5.2
 
 - Android: two more models for AI translation. Index-Translate 2B (150 languages, Apache-2.0) and HyperCLOVAX SEED 1.5B (Korean and English, HyperCLOVAX SEED license), each in the same range of sizes as CAT-Translate.

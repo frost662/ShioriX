@@ -100,7 +100,25 @@ object AiModels {
         ),
     )
 
-    val families: List<AiFamily> = listOf(cat, index, hyperclovax)
+    // Preferred Networks' GGUF files use dashes ("plamo-3-translate-0.8b-Q4_K_M.gguf"), not dots.
+    private val plamo = family(
+        id = "plamo",
+        title = "PLaMo 3 Translate 0.8B",
+        languages = "52 languages",
+        license = "PLaMo Community License",
+        repo = "https://huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF/resolve/main/",
+        prefix = "plamo-3-translate-0.8b",
+        separator = "-",
+        recommended = "Q4_K_M",
+        quants = listOf(
+            "Q2_K" to 410_000_000L,
+            "Q3_K_M" to 486_000_000L,
+            "Q4_0" to 548_000_000L,
+            "Q4_K_M" to 573_000_000L,
+        ),
+    )
+
+    val families: List<AiFamily> = listOf(cat, index, hyperclovax, plamo)
 
     val all: List<AiModel> = families.flatMap { it.models }
 
@@ -115,9 +133,10 @@ object AiModels {
         prefix: String,
         recommended: String,
         quants: List<Pair<String, Long>>,
+        separator: String = ".",
     ): AiFamily {
         val models = quants.map { (quant, size) ->
-            val file = "$prefix.$quant.gguf"
+            val file = "$prefix$separator$quant.gguf"
             AiModel(
                 id = "$id-$quant",
                 family = id,
