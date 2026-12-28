@@ -118,7 +118,42 @@ object AiModels {
         ),
     )
 
-    val families: List<AiFamily> = listOf(cat, index, hyperclovax, plamo)
+    // A separate community upload of a smaller CAT-Translate. The page does not state a licence.
+    private val cat08 = family(
+        id = "cat08",
+        title = "CAT-Translate 0.8B",
+        languages = "Japanese to English",
+        license = "Not stated on the page",
+        repo = "https://huggingface.co/aoiandroid/cat-translate-0.8b-gguf-q4km/resolve/main/",
+        prefix = "CAT-Translate-0.8b",
+        recommended = "Q4_K_M",
+        quants = listOf(
+            "Q4_K_M" to 528_000_000L,
+        ),
+    )
+
+    // LiquidAI's small English-Japanese translation model. Needs a llama.cpp build that supports the LFM2 architecture.
+    private val lfm2Enjp = family(
+        id = "lfm2-enjp",
+        title = "LFM2 350M ENJP-MT",
+        languages = "English and Japanese",
+        license = "LFM 1.0 license",
+        repo = "https://huggingface.co/LiquidAI/LFM2-350M-ENJP-MT-GGUF/resolve/main/",
+        prefix = "LFM2-350M-ENJP-MT",
+        separator = "-",
+        recommended = "Q4_K_M",
+        quants = listOf(
+            "Q4_0" to 219_000_000L,
+            "Q4_K_M" to 229_000_000L,
+            "Q5_K_M" to 260_000_000L,
+            "Q6_K" to 293_000_000L,
+            "Q8_0" to 379_000_000L,
+            "F16" to 711_000_000L,
+            "F32" to 1_420_000_000L,
+        ),
+    )
+
+    val families: List<AiFamily> = listOf(cat, index, hyperclovax, plamo, cat08, lfm2Enjp)
 
     val all: List<AiModel> = families.flatMap { it.models }
 

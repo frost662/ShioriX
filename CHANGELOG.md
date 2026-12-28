@@ -3,6 +3,8 @@
 ## 1.5.3
 
 - Android: PLaMo 3 Translate 0.8B added for AI translation (52 languages, PLaMo Community License), in four sizes from 410 MB to 573 MB.
+- Android: CAT-Translate 0.8B (Japanese to English, Q4_K_M, 528 MB) added as its own entry, separate from CAT-Translate 1.4B.
+- Android: LFM2 350M ENJP-MT added for English and Japanese translation (LFM 1.0 license), in seven sizes from 219 MB to 1.42 GB.
 
 ## 1.5.2
 
