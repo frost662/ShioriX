@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.13
+
+- Windows and Android: fixed the reader running on through chapters (11, 12, 13 ...) without loading them. A repeated click or key, or a tap that reached the reader twice, could open the next chapter again before the first one loaded. A chapter move is now ignored while the last one is still loading, or within half a second of it.
+
 ## 1.5.12
 
 - Android: fixed Auto-detect not being used. Phones that had saved Japanese as the text language are switched to Auto-detect once. The text language choice (Auto-detect, Japanese, Chinese, Korean, English & Latin) is now also in the reader panel, under Translation, and shows even when translation is off.

@@ -80,8 +80,17 @@ class ReaderState {
 
   get settings() { return settingsState.settings; }
 
+  /** When a chapter was last opened from inside the reader. */
+  private lastChapterOpenAt = 0;
+
   openReader(chapter: Chapter, manga?: Manga | null) {
     const isChapterNav = this.activeChapter !== null;
+    // A move to another chapter while the last one is still loading, or right after it opened, is a repeat
+    // (a double click, a held key, or a tap that reaches the reader twice). Ignoring it stops the reader running on
+    // through chapters that never load.
+    if (isChapterNav && chapter.id !== this.activeChapter?.id
+      && (this.loading || Date.now() - this.lastChapterOpenAt < 600)) return;
+    this.lastChapterOpenAt = Date.now();
     this.activeChapter = chapter;
     if (manga !== undefined) this.activeManga = manga;
     goto(`/media/${encodeURIComponent(this.activeManga!.id)}/${encodeURIComponent(chapter.id)}`, { replace: isChapterNav });

@@ -156,6 +156,8 @@ fun ReaderScreen(originId: String, mediaId: String, unitId: String, onBack: () -
     val (prev, next) = neighbours(units, current)
     fun open(target: BackendUnit?) {
         target ?: return
+        // A chapter that is still loading is not replaced by the next one, so a repeated tap can't run through chapters.
+        if (state is ReaderState.Loading || target.id == openId) return
         openId = target.id
         visibleId = target.id
     }
