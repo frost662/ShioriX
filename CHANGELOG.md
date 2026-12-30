@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.14
+
+- Android: fixed many extensions failing to install with "Failed to download". Repositories that publish their index as index.pb list the APK as a path relative to the repository, which was requested as is. Relative APK and icon paths are now resolved beside the index.
+
 ## 1.5.13
 
 - Windows and Android: fixed the reader running on through chapters (11, 12, 13 ...) without loading them. A repeated click or key, or a tap that reached the reader twice, could open the next chapter again before the first one loaded. A chapter move is now ignored while the last one is still loading, or within half a second of it.

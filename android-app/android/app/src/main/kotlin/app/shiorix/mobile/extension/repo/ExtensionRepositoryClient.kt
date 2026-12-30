@@ -23,7 +23,26 @@ class ExtensionRepositoryClient {
                 } else {
                     raw
                 }
-                RepoIndexParser.parse(decompressed)
+                RepoIndexParser.parse(decompressed).map { ext ->
+                    ext.copy(
+                        apkUrl = resolveResource(indexUrl, ext.apkUrl, "apk"),
+                        iconUrl = resolveResource(indexUrl, ext.iconUrl, "icon"),
+                    )
+                }
             }
         }
+
+    companion object {
+        /**
+         * The index may give an APK or icon as a full URL, or as a path relative to the repo (`apk/name.apk`) or a bare
+         * file name. A relative value is resolved beside the index, the same way the JSON index is.
+         */
+        internal fun resolveResource(indexUrl: String, value: String, folder: String): String {
+            if (value.isBlank()) return value
+            if (value.startsWith("https://", ignoreCase = true) || value.startsWith("http://", ignoreCase = true)) return value
+            val dir = indexUrl.substringBeforeLast('/') + "/"
+            val path = value.removePrefix("/")
+            return if (path.startsWith("$folder/")) dir + path else dir + folder + "/" + path
+        }
+    }
 }
