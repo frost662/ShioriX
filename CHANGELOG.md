@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.15
+
+- Android: fixed pages that randomly fail with "BitmapFactory returned a null bitmap", where Retry didn't help. A server error or non-image response was saved to the page cache and read back on every retry. Responses that aren't successful or aren't an image are no longer cached, and a bad copy saved by an earlier version is dropped and fetched again.
+
 ## 1.5.14
 
 - Android: fixed many extensions failing to install with "Failed to download". Repositories that publish their index as index.pb list the APK as a path relative to the repository, which was requested as is. Relative APK and icon paths are now resolved beside the index.

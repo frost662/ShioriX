@@ -23,6 +23,7 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import uy.kohesive.injekt.injectLazy
 import java.io.File
+import java.io.IOException
 
 internal object ReaderImages {
     @Volatile
@@ -47,6 +48,22 @@ internal object ReaderImages {
     }
 }
 
+private fun looksLikeImageBytes(bytes: ByteArray): Boolean {
+    if (bytes.isEmpty()) return false
+    val start = bytes.indexOfFirst { it != 0x20.toByte() && it != 0x0A.toByte() && it != 0x0D.toByte() && it != 0x09.toByte() }
+    if (start < 0) return false
+    val first = bytes[start].toInt().toChar()
+    return first != '<' && first != '{' && first != '['
+}
+
+private fun looksLikeImageFile(file: File): Boolean = runCatching {
+    file.inputStream().use { input ->
+        val head = ByteArray(64)
+        val read = input.read(head)
+        read > 0 && looksLikeImageBytes(head.copyOf(read))
+    }
+}.getOrDefault(false)
+
 private class PageKeyer : Keyer<BackendPageImage> {
     override fun key(data: BackendPageImage, options: Options) = data.imageUrl
 }
@@ -65,11 +82,19 @@ private class PageFetcher(
         }
         val key = page.imageUrl
         diskCache?.openSnapshot(key)?.let { snapshot ->
-            return SourceResult(ImageSource(snapshot.data, diskCache.fileSystem, key, snapshot), null, DataSource.DISK)
+            if (looksLikeImageFile(File(snapshot.data.toString()))) {
+                return SourceResult(ImageSource(snapshot.data, diskCache.fileSystem, key, snapshot), null, DataSource.DISK)
+            }
+            // A copy saved from an error page by an earlier version. Drop it so this fetch gets the real image.
+            snapshot.close()
+            diskCache.remove(key)
         }
         val bytes = page.fetch(network.appClient).use { response ->
-            val body = response.body
-            withContext(Dispatchers.IO) { body.bytes() }
+            if (!response.isSuccessful) throw IOException("The server returned HTTP ${response.code} for this page")
+            val body = withContext(Dispatchers.IO) { response.body.bytes() }
+            // A server error page or JSON isn't an image; caching it would make every retry fail the same way.
+            if (!looksLikeImageBytes(body)) throw IOException("The server sent something other than an image")
+            body
         }
         diskCache?.openEditor(key)?.let { editor ->
             try {
