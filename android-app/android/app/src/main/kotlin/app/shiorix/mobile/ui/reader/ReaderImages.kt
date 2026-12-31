@@ -1,6 +1,7 @@
 package app.shiorix.mobile.ui.reader
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import coil.ImageLoader
 import coil.annotation.ExperimentalCoilApi
 import coil.decode.DataSource
@@ -56,6 +57,12 @@ private fun looksLikeImageBytes(bytes: ByteArray): Boolean {
     return first != '<' && first != '{' && first != '['
 }
 
+private fun decodes(bytes: ByteArray): Boolean {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    return options.outWidth > 0 && options.outHeight > 0
+}
+
 private fun looksLikeImageFile(file: File): Boolean = runCatching {
     file.inputStream().use { input ->
         val head = ByteArray(64)
@@ -94,6 +101,12 @@ private class PageFetcher(
             val body = withContext(Dispatchers.IO) { response.body.bytes() }
             // A server error page or JSON isn't an image; caching it would make every retry fail the same way.
             if (!looksLikeImageBytes(body)) throw IOException("The server sent something other than an image")
+            // Bytes Android can't decode would fail the same way on every retry, so they are not cached either.
+            if (!decodes(body)) {
+                val type = response.body.contentType()?.toString() ?: "no type"
+                val head = body.take(4).joinToString(" ") { "%02X".format(it) }
+                throw IOException("Page data couldn't be decoded (${body.size / 1024} KB, $type, starts $head)")
+            }
             body
         }
         diskCache?.openEditor(key)?.let { editor ->

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.16
+
+- Android: fixed pages that keep failing with "BitmapFactory returned a null bitmap" even after Retry. A page copy that couldn't be shown was kept on disk and read back on each retry. A failed copy is now removed, and page data Android can't decode is not cached. The error now says the size, type and first bytes of the data, so an unsupported format can be identified.
+
 ## 1.5.15
 
 - Android: fixed pages that randomly fail with "BitmapFactory returned a null bitmap", where Retry didn't help. A server error or non-image response was saved to the page cache and read back on every retry. Responses that aren't successful or aren't an image are no longer cached, and a bad copy saved by an earlier version is dropped and fetched again.

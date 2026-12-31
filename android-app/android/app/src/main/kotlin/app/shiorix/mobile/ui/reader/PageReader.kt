@@ -521,6 +521,11 @@ private fun PageImage(page: BackendPageImage, fit: Boolean, modifier: Modifier) 
     val request = remember(page.imageUrl, attempt) {
         ImageRequest.Builder(context).data(page).setParameter("attempt", attempt, memoryCacheKey = null).build()
     }
+    // A copy that failed to show is dropped from the disk cache, so Retry downloads the page again instead of reading it back.
+    val failed = state is AsyncImagePainter.State.Error
+    LaunchedEffect(page.imageUrl, failed) {
+        if (failed) loader.diskCache?.remove(page.imageUrl)
+    }
     val translation = rememberPageTranslation(page, loaded = state is AsyncImagePainter.State.Success)
     Box(modifier, contentAlignment = Alignment.Center) {
         AsyncImage(
