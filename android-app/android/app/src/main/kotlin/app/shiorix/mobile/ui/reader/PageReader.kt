@@ -205,7 +205,6 @@ internal fun PageReaderScreen(
                 ChromeButton(R.drawable.ph_scroll_light, if (autoScrolling) "Stop auto scroll" else "Auto scroll", active = autoScrolling) { autoScrolling = !autoScrolling }
                 ChromeButton(R.drawable.ph_chat_circle_text_light, "Natural scroll", active = AutoScrollPrefs.natural) { AutoScrollPrefs.changeNatural(!AutoScrollPrefs.natural) }
             }
-            ChromeButton(if (reading) R.drawable.ph_pause_light else R.drawable.ph_play_light, if (reading) "Stop reading" else "Read aloud", active = reading) { reading = !reading }
             ChromeButton(R.drawable.ph_sliders_horizontal_light, "Reader settings") { settings = true }
         }
 
@@ -224,7 +223,7 @@ internal fun PageReaderScreen(
         }
     }
 
-    if (settings) ReaderSheet(seriesKey, mode) { settings = false }
+    if (settings) ReaderSheet(seriesKey, mode, reading = reading, onReadAloud = { reading = it }) { settings = false }
 }
 
 @Composable

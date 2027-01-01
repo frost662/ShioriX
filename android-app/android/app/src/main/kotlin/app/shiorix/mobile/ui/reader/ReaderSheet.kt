@@ -108,7 +108,13 @@ internal fun ReaderWindowPrefs() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> Unit) {
+internal fun ReaderSheet(
+    seriesKey: String,
+    mode: ReadingMode,
+    reading: Boolean,
+    onReadAloud: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val colors = ShioriTheme.colors
     TranslatePrefs.init(LocalContext.current)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -197,6 +203,7 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                 }
                 ShioriSectionLabel("Read aloud")
                 Group {
+                    SettingsToggleRow("Read the text on the page", reading, onReadAloud)
                     ReadAloudSettings()
                 }
                 Text("Language, API keys and models are in Settings, Translation", style = ShioriText.meta, color = colors.textFaint)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.18
+
+- Android: read aloud moved from the top bar to the reader settings, under "Read aloud". The top bar has room for the auto scroll and natural scroll buttons.
+
 ## 1.5.17
 
 - Android: auto scroll for the long strip (manhwa and webtoon mode). A top bar button starts and stops it, and S or Space does the same on a keyboard. Speed is set from 1 to 30 in the reader settings.
