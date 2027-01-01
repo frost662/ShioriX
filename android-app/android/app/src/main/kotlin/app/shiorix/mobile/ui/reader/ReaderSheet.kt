@@ -49,6 +49,7 @@ import app.shiorix.mobile.ui.components.ShioriChip
 import app.shiorix.mobile.ui.components.ShioriSectionLabel
 import app.shiorix.mobile.ui.components.pressable
 import app.shiorix.mobile.ui.settings.SettingsToggleRow
+import kotlin.math.roundToInt
 import app.shiorix.mobile.ui.theme.ShioriRadius
 import app.shiorix.mobile.ui.theme.ShioriSpacing
 import app.shiorix.mobile.ui.theme.ShioriText
@@ -171,6 +172,28 @@ internal fun ReaderSheet(seriesKey: String, mode: ReadingMode, onDismiss: () -> 
                             if (TranslatePrefs.service == TranslateService.AI) AiModelControls()
                         }
                     }
+                }
+                if (mode == ReadingMode.WEBTOON) {
+                    ShioriSectionLabel("Auto scroll")
+                    Group {
+                        val span = (AutoScrollPrefs.MAX_SPEED - AutoScrollPrefs.MIN_SPEED).toFloat()
+                        Text(
+                            "Speed ${AutoScrollPrefs.speed}",
+                            style = ShioriText.sub,
+                            color = colors.textMuted,
+                            modifier = Modifier.padding(horizontal = ShioriSpacing.Sp4, vertical = ShioriSpacing.Sp2),
+                        )
+                        ThinSlider(
+                            (AutoScrollPrefs.speed - AutoScrollPrefs.MIN_SPEED) / span,
+                            Modifier.fillMaxWidth().padding(horizontal = ShioriSpacing.Sp4),
+                        ) { value, _ -> AutoScrollPrefs.changeSpeed(AutoScrollPrefs.MIN_SPEED + (value * span).roundToInt()) }
+                        SettingsToggleRow("Natural scroll", AutoScrollPrefs.natural, { AutoScrollPrefs.changeNatural(it) })
+                    }
+                    Text(
+                        "Natural scroll slows auto scroll while a text bubble is on screen. Press S or Space to start and stop auto scroll on a keyboard.",
+                        style = ShioriText.meta,
+                        color = colors.textFaint,
+                    )
                 }
                 ShioriSectionLabel("Read aloud")
                 Group {

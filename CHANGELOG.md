@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.17
+
+- Android: auto scroll for the long strip (manhwa and webtoon mode). A top bar button starts and stops it, and S or Space does the same on a keyboard. Speed is set from 1 to 30 in the reader settings.
+- Android: natural scroll, a separate top bar button for the long strip. While it is on, auto scroll slows down when a speech bubble is on screen. The bubbles are found with the same text reader used for translation.
+
 ## 1.5.16
 
 - Android: fixed pages that keep failing with "BitmapFactory returned a null bitmap" even after Retry. A page copy that couldn't be shown was kept on disk and read back on each retry. A failed copy is now removed, and page data Android can't decode is not cached. The error now says the size, type and first bytes of the data, so an unsupported format can be identified.

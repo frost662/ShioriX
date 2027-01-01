@@ -69,6 +69,7 @@ import app.shiorix.mobile.ui.theme.ShioriSpacing
 import app.shiorix.mobile.ui.theme.ShioriText
 import app.shiorix.mobile.ui.theme.ShioriTheme
 import app.shiorix.mobile.translate.PageSpeaker
+import app.shiorix.mobile.translate.PageTranslator
 import app.shiorix.mobile.translate.TranslationOverlay
 import app.shiorix.mobile.translate.TranslationState
 import app.shiorix.mobile.translate.TranslationStatus
@@ -76,6 +77,17 @@ import app.shiorix.mobile.translate.rememberPageTranslation
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.gestures.animateScrollBy
 
@@ -96,6 +108,13 @@ internal fun PageReaderScreen(
     var position by remember { mutableStateOf(Triple(initial.unitId, startPage.coerceIn(0, pages.size - 1), pages.size)) }
     var offline by remember { mutableStateOf(initial.offline) }
     var seek by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
+
+    // Auto scroll moves the long strip by itself. Its on/off state starts off each time the reader opens.
+    var autoScrolling by remember { mutableStateOf(false) }
+    val appContext = LocalContext.current.applicationContext
+    remember(appContext) { AutoScrollPrefs.init(appContext) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 
     // Read aloud speaks the bubbles of the page in view, then moves on. Moving by hand restarts it on the new page.
     var reading by remember { mutableStateOf(false) }
@@ -120,7 +139,21 @@ internal fun PageReaderScreen(
 
     ReaderWindowPrefs()
 
-    Box(Modifier.fillMaxSize().background(ReaderPrefs.background.color)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(ReaderPrefs.background.color)
+            .focusRequester(focus)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                // S or Space starts and stops auto scroll on the long strip, as on Windows.
+                val toggles = event.key == Key.S || event.key == Key.Spacebar
+                if (event.type == KeyEventType.KeyDown && toggles && mode == ReadingMode.WEBTOON) {
+                    autoScrolling = !autoScrolling
+                    true
+                } else false
+            },
+    ) {
         val onTap = { chrome = !chrome }
         if (mode == ReadingMode.WEBTOON) {
             LongStrip(
@@ -132,6 +165,7 @@ internal fun PageReaderScreen(
                 onSeekDone = { seek = null },
                 onTap = onTap,
                 onScroll = { chrome = false },
+                autoScrolling = autoScrolling,
                 reading = reading,
                 speaker = speaker,
                 onStopReading = { reading = false },
@@ -167,6 +201,10 @@ internal fun PageReaderScreen(
                 Icon(painterResource(R.drawable.ph_download_simple_fill), contentDescription = "Downloaded", tint = ShioriTheme.colors.accent, modifier = Modifier.size(14.dp))
             }
             Text("${position.second + 1} / ${position.third}", style = ShioriText.sub, color = ShioriTheme.colors.textMuted)
+            if (mode == ReadingMode.WEBTOON) {
+                ChromeButton(R.drawable.ph_scroll_light, if (autoScrolling) "Stop auto scroll" else "Auto scroll", active = autoScrolling) { autoScrolling = !autoScrolling }
+                ChromeButton(R.drawable.ph_chat_circle_text_light, "Natural scroll", active = AutoScrollPrefs.natural) { AutoScrollPrefs.changeNatural(!AutoScrollPrefs.natural) }
+            }
             ChromeButton(if (reading) R.drawable.ph_pause_light else R.drawable.ph_play_light, if (reading) "Stop reading" else "Read aloud", active = reading) { reading = !reading }
             ChromeButton(R.drawable.ph_sliders_horizontal_light, "Reader settings") { settings = true }
         }
@@ -199,6 +237,7 @@ private fun LongStrip(
     onSeekDone: () -> Unit,
     onTap: () -> Unit,
     onScroll: () -> Unit,
+    autoScrolling: Boolean,
     reading: Boolean,
     speaker: PageSpeaker,
     onStopReading: () -> Unit,
@@ -248,7 +287,8 @@ private fun LongStrip(
         if (target >= 0) listState.scrollToItem(target)
         onSeekDone()
     }
-    LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress && seek == null) onScroll() }
+    // Auto scroll keeps the strip moving on its own, so it must not hide the bars the way a finger does.
+    LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress && seek == null && !autoScrolling) onScroll() }
 
     // Pinch to zoom the strip, double tap to jump between fit and 2x. Drags still scroll; when zoomed, a sideways drag pans.
     var stripScale by remember { mutableFloatStateOf(1f) }
@@ -287,6 +327,43 @@ private fun LongStrip(
         advance = { nextIndex?.let { target -> scope.launch { listState.animateScrollToItem(target) } } },
         onStop = onStopReading,
     )
+
+    // Natural scroll: the bubbles of the pages on and just after the screen, from the same text reader as translation.
+    fun pageAt(index: Int): BackendPageImage? {
+        val item = entries.getOrNull(index) as? StripEntry.Item ?: return null
+        return strip.chunks.getOrNull(item.chunk)?.items?.getOrNull(item.local)
+    }
+    val regions = remember { mutableStateMapOf<String, List<Pair<Float, Float>>>() }
+    LaunchedEffect(autoScrolling, AutoScrollPrefs.natural) {
+        if (!autoScrolling || !AutoScrollPrefs.natural) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }
+            .distinctUntilChanged()
+            .collect { visible ->
+                val ahead = visible.maxOrNull()?.let { (it + 1..it + 2).toList() }.orEmpty()
+                for (index in visible + ahead) {
+                    val page = pageAt(index) ?: continue
+                    if (regions.containsKey(page.imageUrl)) continue
+                    regions[page.imageUrl] = emptyList()
+                    scope.launch {
+                        regions[page.imageUrl] = runCatching { PageTranslator.textRegions(context, page) }.getOrDefault(emptyList())
+                    }
+                }
+            }
+    }
+    fun slowdownNow(): Float {
+        if (!AutoScrollPrefs.natural) return 1f
+        val info = listState.layoutInfo
+        for (item in info.visibleItemsInfo) {
+            val page = pageAt(item.index) ?: continue
+            for ((top, bottom) in regions[page.imageUrl].orEmpty()) {
+                val y1 = item.offset + top * item.size
+                val y2 = item.offset + bottom * item.size
+                if (y2 > info.viewportStartOffset && y1 < info.viewportEndOffset) return NATURAL_SLOW_FACTOR
+            }
+        }
+        return 1f
+    }
+    AutoScrollEffect(running = autoScrolling, listState = listState) { slowdownNow() }
 
     LazyColumn(
         state = listState,

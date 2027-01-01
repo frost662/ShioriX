@@ -358,6 +358,18 @@ object MlKitModels {
 
 /** Reads and translates a page, caching the last few results so turning back to a page is instant. */
 object PageTranslator {
+    /** Where the speech bubbles sit on a page, as (top, bottom) fractions of its height. Used by natural scrolling. */
+    suspend fun textRegions(context: Context, page: BackendPageImage): List<Pair<Float, Float>> {
+        val reading = read(context, page)
+        if (reading.height <= 0) return emptyList()
+        return reading.clusters.mapNotNull { lines ->
+            if (lines.isEmpty()) return@mapNotNull null
+            val top = lines.minOf { it.box.top }.toFloat() / reading.height
+            val bottom = lines.maxOf { it.box.bottom }.toFloat() / reading.height
+            top to bottom
+        }
+    }
+
     private val network: NetworkHelper by injectLazy()
     private val cache = LruCache<String, PageTranslation>(40)
     private val readings = LruCache<String, PageReading>(40)
