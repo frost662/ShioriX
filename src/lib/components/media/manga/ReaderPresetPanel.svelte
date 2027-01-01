@@ -284,15 +284,67 @@
   </div>
 
   <div class="msp-group">
-    <p class="msp-label">{t("reader.settings.transition")}</p>
-    <div class="msp-tiles">
-      {#each transitionOptions as o}
-        {@const Icon = o.icon}
-        <button class="msp-tile" class:on={transition === o.value}
-          onclick={() => onApplySettings({ transition: o.value as typeof TRANSITIONS[number] })}>
-          <Icon size={17} weight={transition === o.value ? "fill" : "light"} />
-          <span class="msp-tile-label">{t(o.label)}</span>
-        </button>
+    <p class="msp-label">{t("reader.readAloud.title")}</p>
+    <div class="msp-seg">
+      <button class="msp-seg-btn" class:on={!readerState.reading} aria-pressed={!readerState.reading}
+        onclick={() => { readerState.reading = false; }}>{t("reader.readAloud.off")}</button>
+      <button class="msp-seg-btn" class:on={readerState.reading} aria-pressed={readerState.reading}
+        onclick={() => { readerState.reading = true; }}>{t("reader.readAloud.on")}</button>
+    </div>
+    <p class="msp-label">{t("reader.readAloud.speed")}</p>
+    <div class="msp-seg">
+      {#each READ_ALOUD_SPEEDS as r}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.readAloudRate ?? 1) === r} aria-pressed={(settingsState.settings.readAloudRate ?? 1) === r}
+          onclick={() => updateSettings({ readAloudRate: r })}>{r}×</button>
+      {/each}
+    </div>
+    <p class="msp-label">{t("reader.readAloud.voice")}</p>
+    {#if readAloudVoices.length}
+      <div class="msp-seg">
+        <button class="msp-seg-btn" class:on={!savedVoice} aria-pressed={!savedVoice}
+          onclick={() => setReadAloudVoice(null)}>{t("reader.readAloud.defaultVoice")}</button>
+        {#each readAloudVoices as v, i}
+          <button class="msp-seg-btn" class:on={savedVoice === v.name} aria-pressed={savedVoice === v.name} title={v.name}
+            onclick={() => setReadAloudVoice(v.name)}>{t("reader.readAloud.voiceN", { n: i + 1 })}{v.localService ? "" : ` · ${t("reader.readAloud.online")}`}</button>
+        {/each}
+      </div>
+      <button class="msp-seg-btn" onclick={() => previewVoice(settingsState.settings)}>{t("reader.readAloud.preview")}</button>
+    {:else}
+      <p class="msp-label">{t("reader.readAloud.noVoices")}</p>
+    {/if}
+  </div>
+
+  <div class="msp-group">
+    <p class="msp-label">{t("reader.settings.translate")}</p>
+    <div class="msp-seg">
+      <button class="msp-seg-btn" class:on={!settingsState.settings.translateEnabled} aria-pressed={!settingsState.settings.translateEnabled}
+        onclick={() => updateSettings({ translateEnabled: false })}>{t("reader.settings.translateOff")}</button>
+      <button class="msp-seg-btn" class:on={!!settingsState.settings.translateEnabled} aria-pressed={!!settingsState.settings.translateEnabled}
+        onclick={() => updateSettings({ translateEnabled: true })}>{t("reader.settings.translateOn")}</button>
+    </div>
+    <p class="msp-label">{t("reader.settings.translateService")}</p>
+    <div class="msp-seg">
+      {#each translateServices as o}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.translateService ?? "lingva") === o.value} aria-pressed={(settingsState.settings.translateService ?? "lingva") === o.value}
+          onclick={() => updateSettings({ translateService: o.value })}>{o.label}</button>
+      {/each}
+    </div>
+    {#if translateState.error}<p class="msp-label">{translateState.error}</p>{/if}
+  </div>
+
+  <div class="msp-group">
+    <p class="msp-label">{t("reader.settings.background")}</p>
+    <div class="msp-seg">
+      {#each backgroundOptions as o}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.readerBackground ?? "theme") === o.value} aria-pressed={(settingsState.settings.readerBackground ?? "theme") === o.value}
+          onclick={() => updateSettings({ readerBackground: o.value })}>{t(o.label)}</button>
+      {/each}
+    </div>
+    <p class="msp-label">{t("reader.settings.pageColors")}</p>
+    <div class="msp-seg">
+      {#each filterOptions as o}
+        <button class="msp-seg-btn" class:on={(settingsState.settings.readerPageFilter ?? "none") === o.value} aria-pressed={(settingsState.settings.readerPageFilter ?? "none") === o.value}
+          onclick={() => updateSettings({ readerPageFilter: o.value })}>{t(o.label)}</button>
       {/each}
     </div>
   </div>
@@ -320,6 +372,20 @@
       <button class="msp-seg-btn" class:on={rtl} onclick={() => onApplySettings({ readingDirection: "rtl" })}>
         <ArrowsHorizontal size={13} weight="light" style="transform:scaleX(-1)" /> {t("reader.settings.rightToLeft")}
       </button>
+    </div>
+  </div>
+
+  <div class="msp-group">
+    <p class="msp-label">{t("reader.settings.transition")}</p>
+    <div class="msp-tiles">
+      {#each transitionOptions as o}
+        {@const Icon = o.icon}
+        <button class="msp-tile" class:on={transition === o.value}
+          onclick={() => onApplySettings({ transition: o.value as typeof TRANSITIONS[number] })}>
+          <Icon size={17} weight={transition === o.value ? "fill" : "light"} />
+          <span class="msp-tile-label">{t(o.label)}</span>
+        </button>
+      {/each}
     </div>
   </div>
 
@@ -371,72 +437,6 @@
         onclick={() => updateSettings({ markReadOnNext: !(settingsState.settings.markReadOnNext ?? true) })}
       ><span class="msp-toggle-knob"></span></button>
     </div>
-  </div>
-
-  <div class="msp-group">
-    <p class="msp-label">{t("reader.settings.background")}</p>
-    <div class="msp-seg">
-      {#each backgroundOptions as o}
-        <button class="msp-seg-btn" class:on={(settingsState.settings.readerBackground ?? "theme") === o.value} aria-pressed={(settingsState.settings.readerBackground ?? "theme") === o.value}
-          onclick={() => updateSettings({ readerBackground: o.value })}>{t(o.label)}</button>
-      {/each}
-    </div>
-    <p class="msp-label">{t("reader.settings.pageColors")}</p>
-    <div class="msp-seg">
-      {#each filterOptions as o}
-        <button class="msp-seg-btn" class:on={(settingsState.settings.readerPageFilter ?? "none") === o.value} aria-pressed={(settingsState.settings.readerPageFilter ?? "none") === o.value}
-          onclick={() => updateSettings({ readerPageFilter: o.value })}>{t(o.label)}</button>
-      {/each}
-    </div>
-  </div>
-
-  <div class="msp-group">
-    <p class="msp-label">{t("reader.settings.translate")}</p>
-    <div class="msp-seg">
-      <button class="msp-seg-btn" class:on={!settingsState.settings.translateEnabled} aria-pressed={!settingsState.settings.translateEnabled}
-        onclick={() => updateSettings({ translateEnabled: false })}>{t("reader.settings.translateOff")}</button>
-      <button class="msp-seg-btn" class:on={!!settingsState.settings.translateEnabled} aria-pressed={!!settingsState.settings.translateEnabled}
-        onclick={() => updateSettings({ translateEnabled: true })}>{t("reader.settings.translateOn")}</button>
-    </div>
-    <p class="msp-label">{t("reader.settings.translateService")}</p>
-    <div class="msp-seg">
-      {#each translateServices as o}
-        <button class="msp-seg-btn" class:on={(settingsState.settings.translateService ?? "lingva") === o.value} aria-pressed={(settingsState.settings.translateService ?? "lingva") === o.value}
-          onclick={() => updateSettings({ translateService: o.value })}>{o.label}</button>
-      {/each}
-    </div>
-    {#if translateState.error}<p class="msp-label">{translateState.error}</p>{/if}
-  </div>
-
-  <div class="msp-group">
-    <p class="msp-label">{t("reader.readAloud.title")}</p>
-    <div class="msp-seg">
-      <button class="msp-seg-btn" class:on={!readerState.reading} aria-pressed={!readerState.reading}
-        onclick={() => { readerState.reading = false; }}>{t("reader.readAloud.off")}</button>
-      <button class="msp-seg-btn" class:on={readerState.reading} aria-pressed={readerState.reading}
-        onclick={() => { readerState.reading = true; }}>{t("reader.readAloud.on")}</button>
-    </div>
-    <p class="msp-label">{t("reader.readAloud.speed")}</p>
-    <div class="msp-seg">
-      {#each READ_ALOUD_SPEEDS as r}
-        <button class="msp-seg-btn" class:on={(settingsState.settings.readAloudRate ?? 1) === r} aria-pressed={(settingsState.settings.readAloudRate ?? 1) === r}
-          onclick={() => updateSettings({ readAloudRate: r })}>{r}×</button>
-      {/each}
-    </div>
-    <p class="msp-label">{t("reader.readAloud.voice")}</p>
-    {#if readAloudVoices.length}
-      <div class="msp-seg">
-        <button class="msp-seg-btn" class:on={!savedVoice} aria-pressed={!savedVoice}
-          onclick={() => setReadAloudVoice(null)}>{t("reader.readAloud.defaultVoice")}</button>
-        {#each readAloudVoices as v, i}
-          <button class="msp-seg-btn" class:on={savedVoice === v.name} aria-pressed={savedVoice === v.name} title={v.name}
-            onclick={() => setReadAloudVoice(v.name)}>{t("reader.readAloud.voiceN", { n: i + 1 })}{v.localService ? "" : ` · ${t("reader.readAloud.online")}`}</button>
-        {/each}
-      </div>
-      <button class="msp-seg-btn" onclick={() => previewVoice(settingsState.settings)}>{t("reader.readAloud.preview")}</button>
-    {:else}
-      <p class="msp-label">{t("reader.readAloud.noVoices")}</p>
-    {/if}
   </div>
 
   <div class="msp-group">

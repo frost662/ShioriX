@@ -130,56 +130,6 @@ internal fun ReaderSheet(
                 Text("Saved for this series and used as the default for new ones", style = ShioriText.meta, color = colors.textFaint)
 
                 if (mode == ReadingMode.WEBTOON) {
-                    ShioriSectionLabel("Vertical layout")
-                    Group {
-                        SettingsToggleRow("Gap between pages", ReaderPrefs.pageGap, { ReaderPrefs.updatePageGap(it) })
-                    }
-                    Choices("Side margins", listOf(0, 5, 10, 20), ReaderPrefs.sideMargin, { if (it == 0) "None" else "$it%" }) { ReaderPrefs.updateSideMargin(it) }
-                }
-
-                ShioriSectionLabel("Page turning")
-                Group {
-                    if (mode != ReadingMode.WEBTOON) {
-                        SettingsToggleRow("Tap edges to turn pages", ReaderPrefs.tapZones, { ReaderPrefs.updateTapZones(it) })
-                        if (ReaderPrefs.tapZones) SettingsToggleRow("Swap left and right taps", ReaderPrefs.swapTapZones, { ReaderPrefs.updateSwapTapZones(it) })
-                        SettingsToggleRow("Animate page turns", ReaderPrefs.animateTurns, { ReaderPrefs.updateAnimateTurns(it) })
-                    }
-                    SettingsToggleRow("Volume keys turn pages", ReaderPrefs.volumeKeys, { ReaderPrefs.updateVolumeKeys(it) })
-                }
-
-                ShioriSectionLabel("Display")
-                Choices("Background", ReaderBackground.entries, ReaderPrefs.background, { it.label }) { ReaderPrefs.updateBackground(it) }
-                Choices("Page colors", PageFilter.entries, ReaderPrefs.pageFilter, { it.label }) { ReaderPrefs.updatePageFilter(it) }
-                Choices("Rotation", ReaderRotation.entries, ReaderPrefs.rotation, { it.label }) { ReaderPrefs.updateRotation(it) }
-                Group {
-                    SettingsToggleRow("Use phone brightness", ReaderPrefs.brightness < 0f, { ReaderPrefs.updateBrightness(if (it) -1f else 0.5f) })
-                    if (ReaderPrefs.brightness >= 0f) {
-                        ThinSlider(ReaderPrefs.brightness, Modifier.fillMaxWidth().padding(horizontal = ShioriSpacing.Sp4)) { value, _ -> ReaderPrefs.updateBrightness(value) }
-                    }
-                    SettingsToggleRow("Keep screen on", ReaderPrefs.keepScreenOn, { ReaderPrefs.updateKeepScreenOn(it) })
-                    SettingsToggleRow("Always show page number", ReaderPrefs.showPageNumber, { ReaderPrefs.updateShowPageNumber(it) })
-                }
-
-                ShioriSectionLabel("Translation")
-                Group {
-                    SettingsToggleRow(
-                        "Translate text on pages",
-                        TranslatePrefs.enabled,
-                        { TranslatePrefs.changeEnabled(it) },
-                        subtitle = "Writes the translation over the text in each page",
-                    )
-                    Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
-                        Choices("Text on the page", OcrScript.entries, TranslatePrefs.script, { it.label }) { TranslatePrefs.changeScript(it) }
-                    }
-                    if (TranslatePrefs.enabled) {
-                        Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
-                            RunningStatus()
-                            Choices("Service", TranslateService.entries, TranslatePrefs.service, { it.label }) { TranslatePrefs.changeService(it) }
-                            if (TranslatePrefs.service == TranslateService.AI) AiModelControls()
-                        }
-                    }
-                }
-                if (mode == ReadingMode.WEBTOON) {
                     ShioriSectionLabel("Auto scroll")
                     Group {
                         val span = (AutoScrollPrefs.MAX_SPEED - AutoScrollPrefs.MIN_SPEED).toFloat()
@@ -206,6 +156,56 @@ internal fun ReaderSheet(
                     SettingsToggleRow("Read the text on the page", reading, onReadAloud)
                     ReadAloudSettings()
                 }
+                ShioriSectionLabel("Translation")
+                Group {
+                    SettingsToggleRow(
+                        "Translate text on pages",
+                        TranslatePrefs.enabled,
+                        { TranslatePrefs.changeEnabled(it) },
+                        subtitle = "Writes the translation over the text in each page",
+                    )
+                    Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
+                        Choices("Text on the page", OcrScript.entries, TranslatePrefs.script, { it.label }) { TranslatePrefs.changeScript(it) }
+                    }
+                    if (TranslatePrefs.enabled) {
+                        Column(Modifier.padding(horizontal = ShioriSpacing.Sp4).padding(bottom = ShioriSpacing.Sp4)) {
+                            RunningStatus()
+                            Choices("Service", TranslateService.entries, TranslatePrefs.service, { it.label }) { TranslatePrefs.changeService(it) }
+                            if (TranslatePrefs.service == TranslateService.AI) AiModelControls()
+                        }
+                    }
+                }
+                ShioriSectionLabel("Display")
+                Choices("Background", ReaderBackground.entries, ReaderPrefs.background, { it.label }) { ReaderPrefs.updateBackground(it) }
+                Choices("Page colors", PageFilter.entries, ReaderPrefs.pageFilter, { it.label }) { ReaderPrefs.updatePageFilter(it) }
+                Choices("Rotation", ReaderRotation.entries, ReaderPrefs.rotation, { it.label }) { ReaderPrefs.updateRotation(it) }
+                Group {
+                    SettingsToggleRow("Use phone brightness", ReaderPrefs.brightness < 0f, { ReaderPrefs.updateBrightness(if (it) -1f else 0.5f) })
+                    if (ReaderPrefs.brightness >= 0f) {
+                        ThinSlider(ReaderPrefs.brightness, Modifier.fillMaxWidth().padding(horizontal = ShioriSpacing.Sp4)) { value, _ -> ReaderPrefs.updateBrightness(value) }
+                    }
+                    SettingsToggleRow("Keep screen on", ReaderPrefs.keepScreenOn, { ReaderPrefs.updateKeepScreenOn(it) })
+                    SettingsToggleRow("Always show page number", ReaderPrefs.showPageNumber, { ReaderPrefs.updateShowPageNumber(it) })
+                }
+
+                ShioriSectionLabel("Page turning")
+                Group {
+                    if (mode != ReadingMode.WEBTOON) {
+                        SettingsToggleRow("Tap edges to turn pages", ReaderPrefs.tapZones, { ReaderPrefs.updateTapZones(it) })
+                        if (ReaderPrefs.tapZones) SettingsToggleRow("Swap left and right taps", ReaderPrefs.swapTapZones, { ReaderPrefs.updateSwapTapZones(it) })
+                        SettingsToggleRow("Animate page turns", ReaderPrefs.animateTurns, { ReaderPrefs.updateAnimateTurns(it) })
+                    }
+                    SettingsToggleRow("Volume keys turn pages", ReaderPrefs.volumeKeys, { ReaderPrefs.updateVolumeKeys(it) })
+                }
+
+                if (mode == ReadingMode.WEBTOON) {
+                    ShioriSectionLabel("Vertical layout")
+                    Group {
+                        SettingsToggleRow("Gap between pages", ReaderPrefs.pageGap, { ReaderPrefs.updatePageGap(it) })
+                    }
+                    Choices("Side margins", listOf(0, 5, 10, 20), ReaderPrefs.sideMargin, { if (it == 0) "None" else "$it%" }) { ReaderPrefs.updateSideMargin(it) }
+                }
+
                 Text("Language, API keys and models are in Settings, Translation", style = ShioriText.meta, color = colors.textFaint)
             }
         }

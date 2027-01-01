@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- Windows and Android: the reader panel is organised so the settings used most often are at the top. Windows: Layout (with auto scroll), Read aloud, Translate, Display, then Fit, Direction, Transition, Zoom, Image, bars, per-manga settings and presets at the bottom. Android: Reading mode, Auto scroll, Read aloud, Translation, Display, Page turning, then Vertical layout. No settings were removed or renamed.
+
 ## 1.5.18
 
 - Android: read aloud moved from the top bar to the reader settings, under "Read aloud". The top bar has room for the auto scroll and natural scroll buttons.
