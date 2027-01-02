@@ -300,14 +300,13 @@
     </div>
     <p class="msp-label">{t("reader.readAloud.voice")}</p>
     {#if readAloudVoices.length}
-      <div class="msp-seg">
-        <button class="msp-seg-btn" class:on={!savedVoice} aria-pressed={!savedVoice}
-          onclick={() => setReadAloudVoice(null)}>{t("reader.readAloud.defaultVoice")}</button>
-        {#each readAloudVoices as v, i}
-          <button class="msp-seg-btn" class:on={savedVoice === v.name} aria-pressed={savedVoice === v.name} title={v.name}
-            onclick={() => setReadAloudVoice(v.name)}>{t("reader.readAloud.voiceN", { n: i + 1 })}{v.localService ? "" : ` · ${t("reader.readAloud.online")}`}</button>
+      <select class="msp-select" aria-label={t("reader.readAloud.voice")} value={savedVoice ?? ""}
+        onchange={(e) => setReadAloudVoice(e.currentTarget.value || null)}>
+        <option value="">{t("reader.readAloud.defaultVoice")}</option>
+        {#each readAloudVoices as v, i (v.name)}
+          <option value={v.name} title={v.name}>{t("reader.readAloud.voiceN", { n: i + 1 })}{v.localService ? "" : ` · ${t("reader.readAloud.online")}`}</option>
         {/each}
-      </div>
+      </select>
       <button class="msp-seg-btn" onclick={() => previewVoice(settingsState.settings)}>{t("reader.readAloud.preview")}</button>
     {:else}
       <p class="msp-label">{t("reader.readAloud.noVoices")}</p>
@@ -544,6 +543,7 @@
 
 <style>
   .msp-layout-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .msp-select { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border-subtle); background: var(--bg-overlay); color: inherit; font: inherit; }
   .msp-seg-btn { display: flex; align-items: center; justify-content: center; gap: 5px; }
   .msp-tap-zones { display: flex; flex-direction: column; gap: var(--sp-2); }
   .msp-tap-zone-set { display: flex; flex-direction: column; gap: var(--sp-1); }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- Windows and Android: the read aloud voice is picked from a dropdown in the reader settings, not a long row of buttons. The chosen voice shows on the button; the list opens when it's tapped.
+
 ## 1.6.0
 
 - Windows and Android: the reader panel is organised so the settings used most often are at the top. Windows: Layout (with auto scroll), Read aloud, Translate, Display, then Fit, Direction, Transition, Zoom, Image, bars, per-manga settings and presets at the bottom. Android: Reading mode, Auto scroll, Read aloud, Translation, Display, Page turning, then Vertical layout. No settings were removed or renamed.

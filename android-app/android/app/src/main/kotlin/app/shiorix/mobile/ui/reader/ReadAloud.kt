@@ -1,5 +1,8 @@
 package app.shiorix.mobile.ui.reader
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import android.speech.tts.Voice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -144,7 +147,7 @@ internal fun ReadAloudSettings() {
                 val saved = ReadAloudPrefs.voiceFor(locale.language)
                 val selected: Voice? = list.firstOrNull { it.name == saved }
                 val options: List<Voice?> = listOf(null) + list
-                ReadAloudChoices(
+                ReadAloudDropdown(
                     "Voice ($languageName)",
                     options,
                     selected,
@@ -154,6 +157,24 @@ internal fun ReadAloudSettings() {
                     val sample = if (locale.language == "ja") "こんにちは。この声で読み上げます。" else "Hello. This is how this voice reads the page."
                     scope.launch { speaker.speak(listOf(sample), locale) }
                 }
+            }
+        }
+    }
+}
+
+/** A voice picker: one chip that shows the chosen voice, and a menu with the others. Keeps a long voice list off the panel. */
+@Composable
+private fun <T> ReadAloudDropdown(label: String, options: List<T>, selected: T?, text: (T) -> String, onPick: (T) -> Unit) {
+    Text(label, style = ShioriText.meta, color = ShioriTheme.colors.textFaint, modifier = Modifier.padding(top = ShioriSpacing.Sp2))
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.padding(top = ShioriSpacing.Sp2)) {
+        ActionChip((selected?.let { text(it) } ?: "Choose a voice") + "  ▾") { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(text(option), style = ShioriText.sub) },
+                    onClick = { onPick(option); open = false },
+                )
             }
         }
     }
